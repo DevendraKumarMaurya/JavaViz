@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #0a0a0d;
+  --color-surface: #0e0e13;
+  --color-panel: #13131a;
+  --color-card: #181822;
+  --color-card-hover: #20202d;
+  --color-edge-subtle: #23232f;
+  --color-edge-strong: #323244;
+  --color-ink: #f4f4f7;
+  --color-ink-muted: #9ca3af;
+  --color-ink-faint: #6b6b7b;
+  --color-brand: #7c5cff;
+  --color-brand-bright: #8b5cf6;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #272735;
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #38384c;
+  }
+}
+
+@keyframes exec-arrow-pulse {
+  0%,
+  100% {
+    transform: translateX(0);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateX(2px);
+    opacity: 1;
+  }
+}
+
+@layer components {
+  .workspace-grid {
+    grid-template-columns: minmax(300px, var(--left-pane-width, 36%)) 5px 1fr;
+  }
+
+  .pane-resizer::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 2px;
+    height: 32px;
+    border-radius: 999px;
+    background: var(--color-edge-strong);
+    opacity: 0.5;
+    transition: opacity 0.14s ease, background 0.14s ease;
+  }
+
+  .pane-resizer:hover::after,
+  .pane-resizer.is-active::after {
+    background: #8b5cf6;
+    opacity: 1;
+  }
+
+  .scrubber-range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    outline: none;
+  }
+
+  .scrubber-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    background: #f4f4f7;
+    border: 2px solid #8b5cf6;
+    box-shadow: 0 0 10px rgba(139, 92, 246, 0.7);
+    cursor: pointer;
+  }
+
+  .scrubber-range::-moz-range-thumb {
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    background: #f4f4f7;
+    border: 2px solid #8b5cf6;
+    box-shadow: 0 0 10px rgba(139, 92, 246, 0.7);
+    cursor: pointer;
+  }
+
+  /* CodeMirror obsidian styling */
+  .codemirror-host .cm-editor {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    background: #0e0e13;
+  }
+
+  .codemirror-host .cm-gutters {
+    background: #0b0b10;
+    border-right: 1px solid var(--color-edge-subtle);
+    color: var(--color-ink-faint);
+  }
+
+  .cm-active-exec-line {
+    background: rgba(124, 92, 255, 0.15) !important;
+    box-shadow: inset 2px 0 0 #8b5cf6;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .cm-exec-gutter-marker {
+    color: #8b5cf6;
+    font-weight: 700;
+    font-size: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    animation: exec-arrow-pulse 1.3s ease-in-out infinite;
+  }
+
+  .cm-bp-gutter-marker {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #f43f5e;
+    display: inline-block;
+    box-shadow: 0 0 6px rgba(244, 63, 94, 0.7);
+  }
+
+  .right-stage-layout.mode-split {
+    grid-template-columns: minmax(270px, 47%) 1fr;
+    grid-template-rows: 1fr;
+  }
+
+  .right-stage-layout.mode-blocks,
+  .right-stage-layout.mode-memory {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+  }
+
+  /* Memory panel stacks Call Stack over Heap cleanly */
+  .viz-stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(160px, 46%) 1fr;
+  }
+
+  @media (max-width: 1180px) {
+    .right-stage-layout.mode-split {
+      grid-template-columns: 1fr;
+      grid-template-rows: minmax(200px, 48%) 1fr;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    .app-shell {
+      height: auto;
+      min-height: 100vh;
+      overflow: auto;
+    }
+    .workspace-grid {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto;
+      overflow: visible;
+    }
+    .right-stage-layout.mode-split {
+      grid-template-rows: minmax(240px, auto) minmax(360px, auto);
+    }
+  }
+}
