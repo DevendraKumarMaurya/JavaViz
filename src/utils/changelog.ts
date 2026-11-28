@@ -14,9 +14,30 @@ export interface ReleaseEntry {
   changes: ReleaseChangeItem[];
 }
 
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.2.1';
 
 export const CHANGELOG_RELEASES: ReleaseEntry[] = [
+  {
+    version: '1.2.1',
+    title: 'Official JavaViz Logo & Branding',
+    date: '2026-11-29',
+    summary:
+      'Added the custom circular JavaViz application logo across the header, About guide, release notes, and browser tab favicon.',
+    changes: [
+      {
+        category: 'New',
+        title: 'Custom JavaViz Application Logo & Favicon',
+        description:
+          'Moved the brand logo into public/javaviz-logo.png and src/assets/javaviz-logo.png and integrated it across the toolbar, About modal, and What\'s New popup.',
+      },
+      {
+        category: 'Fixed',
+        title: 'MemoryStage Resizer Cleanup',
+        description:
+          'Cleaned up duplicate divider/state blocks in MemoryStage so Stack/Heap resizing and arrow tracking stay crisp.',
+      },
+    ],
+  },
   {
     version: '1.2.0',
     title: 'Walkthrough, About Guide, Resizable Panes & Session Save',

@@ -238,15 +238,16 @@ describe('JavaViz React Playground', () => {
     window.localStorage.setItem('javaviz:tutorial-seen', '1');
     const returningRender = render(<App />);
 
-    expect(screen.getByRole('button', { name: 'Open version and changelog' }).textContent).toBe('v1.2.0');
+    expect(screen.getByAltText('JavaViz logo')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open version and changelog' }).textContent).toBe('v1.2.1');
     expect(screen.getByRole('dialog', { name: 'Version info and changelog' })).toBeTruthy();
-    expect(screen.getByText(/Latest Release · v1\.2\.0/)).toBeTruthy();
+    expect(screen.getByText(/Latest Release · v1\.2\.1/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Got it/i }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'Version info and changelog' })).toBeNull();
     });
-    expect(window.localStorage.getItem('javaviz:last-seen-version')).toBe('1.2.0');
+    expect(window.localStorage.getItem('javaviz:last-seen-version')).toBe('1.2.1');
     returningRender.unmount();
 
     // Reloading on the same version does not auto-pop again, but can be reopened via the version badge

@@ -1,6 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Braces,
   ChevronLeft,
   ChevronRight,
   HelpCircle,
@@ -15,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { CodePreset, ExecutionSnapshot, ExecutionTrace } from '../engine';
 import { APP_VERSION } from '../utils/changelog';
+import javavizLogo from '../assets/javaviz-logo.png';
 
 interface ToolbarProps {
   presets: CodePreset[];
@@ -83,13 +83,12 @@ export function Toolbar({
       <div className="flex items-center justify-between px-3.5 py-1.5 border-b border-edge-subtle bg-canvas">
         <div className="flex items-center gap-2.5">
           <div className="flex items-center gap-2">
-            <motion.div
-              className="w-6 h-6 rounded-md grid place-items-center bg-card border border-edge-strong text-brand-bright"
-              aria-hidden="true"
-              whileHover={{ scale: 1.06 }}
-            >
-              <Braces size={13} />
-            </motion.div>
+            <motion.img
+              src={javavizLogo}
+              alt="JavaViz logo"
+              whileHover={{ scale: 1.08 }}
+              className="w-7 h-7 rounded-full object-cover bg-white ring-1 ring-edge-strong shadow-xs shrink-0"
+            />
             <span className="text-[13.5px] font-bold tracking-tight text-ink">javaviz</span>
             <span className="text-[9.5px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded bg-card border border-edge-subtle text-ink-faint">
               BETA

@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Sparkles, Tag, X } from 'lucide-react';
+import { Check, Tag, X } from 'lucide-react';
 import {
   APP_VERSION,
   CHANGELOG_RELEASES,
   type ChangeCategory,
 } from '../utils/changelog';
+import javavizLogo from '../assets/javaviz-logo.png';
 
 interface WhatsNewModalProps {
   isOpen: boolean;
@@ -69,9 +70,12 @@ export function WhatsNewModal({ isOpen, onClose }: WhatsNewModalProps) {
             {/* Header */}
             <div className="flex items-center justify-between gap-3 px-5 py-3.5 bg-card border-b border-edge-subtle shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-lg grid place-items-center bg-brand/18 border border-brand-bright/40 text-brand-bright shrink-0">
-                  <Sparkles size={16} />
-                </div>
+                <img
+                  src={javavizLogo}
+                  alt=""
+                  aria-hidden="true"
+                  className="w-9 h-9 rounded-full object-cover bg-white ring-1 ring-edge-strong shrink-0"
+                />
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <h2 className="text-[15px] font-semibold text-ink">
