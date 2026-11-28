@@ -86,7 +86,7 @@ export function HeapMemoryView({
 
   return (
     <section
-      className="flex flex-col min-h-0 overflow-hidden bg-transparent"
+      className="flex flex-col h-full min-h-0 overflow-hidden bg-transparent"
       aria-label="JVM Heap Memory"
       onClick={() => {
         if (pinnedHeapId) onPinHeap(null);
@@ -152,13 +152,13 @@ export function HeapMemoryView({
         </div>
       </div>
 
-      <div ref={heapScrollRef} className="heap-scroll flex-1 overflow-auto px-3 pb-2.5 pt-0.5 flex flex-col justify-between gap-3" onScroll={onScrollLayoutChange}>
+      <div ref={heapScrollRef} className="heap-scroll flex-1 min-h-0 overflow-auto overscroll-contain px-3 pb-2.5 pt-0.5 flex flex-col justify-between gap-3" onScroll={onScrollLayoutChange}>
         {visibleHeapObjects.length === 0 ? (
-          <div className="p-4 text-center text-ink-faint text-[12px] border border-dashed border-edge-subtle rounded-lg">
+          <div className="p-4 text-center text-ink-faint text-[12px] border border-dashed border-edge-subtle rounded-lg shrink-0">
             No objects allocated on the JVM heap yet. Objects, arrays, lists, and maps appear here when created with <code>new</code> or literals.
           </div>
         ) : (
-          <div className="flex flex-wrap items-start content-start gap-4">
+          <div className="flex flex-wrap items-start content-start gap-4 shrink-0">
             <AnimatePresence initial={false}>
               {visibleHeapObjects.map((obj) => {
                 const isChanged = changedSet.has(obj.id);
@@ -197,7 +197,7 @@ export function HeapMemoryView({
                     }}
                     onLayoutAnimationComplete={onScrollLayoutChange}
                     data-heap-card={obj.id}
-                    className={`relative min-w-[175px] max-w-[320px] rounded-[9px] bg-panel border overflow-hidden transition-[border-color,box-shadow] duration-150 ${
+                    className={`relative shrink-0 min-w-[175px] max-w-[320px] rounded-[9px] bg-panel border overflow-hidden transition-[border-color,box-shadow] duration-150 ${
                       isPinned
                         ? 'border-sky-400 shadow-[0_0_0_2px_rgba(56,189,248,0.28),0_12px_28px_rgba(56,189,248,0.14)]'
                         : isHighlighted

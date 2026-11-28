@@ -44,7 +44,7 @@ export function CallStackPanel({
 
   return (
     <section
-      className="flex flex-col min-h-0 overflow-hidden border-b border-edge-subtle bg-transparent"
+      className="flex flex-col h-full min-h-0 overflow-hidden bg-transparent"
       aria-label="Call Stack and Variables"
     >
       <div className="flex items-center justify-between gap-2 px-3 py-2 text-[11px] font-semibold text-ink-muted shrink-0">
@@ -57,7 +57,7 @@ export function CallStackPanel({
         </span>
       </div>
 
-      <div className="stack-scroll flex-1 overflow-auto px-3 pb-3 pt-0.5 flex flex-col gap-2" onScroll={onScrollLayoutChange}>
+      <div className="stack-scroll flex-1 min-h-0 overflow-auto overscroll-contain px-3 pb-3 pt-0.5 flex flex-col gap-2" onScroll={onScrollLayoutChange}>
         {framesTopDown.length === 0 ? (
           <div className="p-4 text-center text-ink-faint text-[12px] border border-dashed border-edge-subtle rounded-lg">
             Run a Java program to inspect stack frames and local variables.
@@ -80,7 +80,7 @@ export function CallStackPanel({
                 <motion.div
                   key={frame.id}
                   layout
-                  className={`relative rounded-[8px] border overflow-hidden transition-[border-color,box-shadow] duration-150 ${
+                  className={`relative shrink-0 rounded-[8px] border overflow-hidden transition-[border-color,box-shadow] duration-150 ${
                     isActive
                       ? 'bg-panel border-violet-500/35 shadow-[0_6px_20px_rgba(0,0,0,0.3)]'
                       : 'bg-surface border-edge-subtle opacity-85 hover:opacity-100'
@@ -171,7 +171,7 @@ export function CallStackPanel({
                       >
                         {frame.thisRef && (
                           <div
-                            className={`relative overflow-hidden flex items-center justify-between gap-2 px-2 py-1 rounded-[6px] font-mono text-[11.5px] border transition-[background-color,border-color] duration-150 ${
+                            className={`relative shrink-0 overflow-hidden flex items-center justify-between gap-2 px-2 py-1 rounded-[6px] font-mono text-[11.5px] border transition-[background-color,border-color] duration-150 ${
                               activeHeapId === frame.thisRef
                                 ? 'border-violet-400/60 bg-violet-500/12'
                                 : 'bg-surface/50 border-transparent'
@@ -208,7 +208,7 @@ export function CallStackPanel({
                               <motion.div
                                 key={varKey}
                                 layout
-                                className={`relative overflow-hidden flex items-center justify-between gap-2 px-2 py-1 rounded-[6px] font-mono text-[11.5px] border transition-[background-color,border-color] duration-150 ${
+                                className={`relative shrink-0 overflow-hidden flex items-center justify-between gap-2 px-2 py-1 rounded-[6px] font-mono text-[11.5px] border transition-[background-color,border-color] duration-150 ${
                                   isHighlighted
                                     ? 'border-violet-400/60 bg-violet-500/12'
                                     : isChanged
@@ -271,7 +271,7 @@ export function CallStackPanel({
         )}
 
         {staticClasses.length > 0 && (
-          <motion.div layout className="relative rounded-[8px] bg-panel border border-edge-subtle overflow-hidden">
+          <motion.div layout className="relative shrink-0 rounded-[8px] bg-panel border border-edge-subtle overflow-hidden">
             <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-card/70 border-b border-edge-subtle/80">
               <span className="font-mono text-[11px] font-semibold text-ink-muted uppercase tracking-[0.05em]">
                 Static Class Area
@@ -286,7 +286,7 @@ export function CallStackPanel({
                   return (
                     <div
                       key={skey}
-                      className={`relative overflow-hidden flex items-center justify-between gap-2 px-2 py-1 rounded-[6px] font-mono text-[11.5px] border ${
+                      className={`relative shrink-0 overflow-hidden flex items-center justify-between gap-2 px-2 py-1 rounded-[6px] font-mono text-[11.5px] border ${
                         isChanged ? 'bg-card/90 border-edge-subtle' : 'bg-surface/40 border-transparent'
                       }`}
                     >

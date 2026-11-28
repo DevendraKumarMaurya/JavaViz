@@ -611,7 +611,7 @@ export function ExecutionBlocksPanel({
           {cls.superClass ? ` extends ${cls.superClass}` : ''}
         </span>
       </div>
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2.5 shrink-0">
         {cls.constructors.map((c, idx) => renderMethodOrCtor(cls.name, c, true, `ctor-${idx}`))}
         {cls.methods.map((m, idx) => renderMethodOrCtor(cls.name, m, false, `m-${m.name}-${idx}`))}
       </div>
@@ -622,7 +622,7 @@ export function ExecutionBlocksPanel({
     <section
       data-tour-id="blocks"
       className={`flex flex-col min-h-0 overflow-hidden bg-canvas ${
-        isSplitMode ? 'border-b lg:border-b-0 lg:border-r border-edge-subtle' : ''
+        isSplitMode ? 'max-[1180px]:border-b border-edge-subtle' : ''
       }`}
       aria-label="Interactive Execution Blocks"
     >
@@ -636,13 +636,13 @@ export function ExecutionBlocksPanel({
         </span>
       </div>
 
-      <div ref={scrollRef} className="flex-1 overflow-auto p-3 flex flex-col gap-3">
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-auto overscroll-contain p-3 flex flex-col gap-3">
         {!program || program.classes.length === 0 ? (
-          <div className="p-5 text-center text-ink-faint text-xs border border-dashed border-edge-subtle rounded-lg">
+          <div className="p-5 text-center text-ink-faint text-xs border border-dashed border-edge-subtle rounded-lg shrink-0">
             Fix syntax errors in the Java editor to inspect interactive execution blocks.
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 shrink-0">
             {program.classes.map((cls, ci) => (
               <div key={cls.name} className="flex flex-col gap-2">
                 {ci > 0 && (

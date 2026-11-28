@@ -1,0 +1,101 @@
+export type ChangeCategory = 'New' | 'Improved' | 'Fixed';
+
+export interface ReleaseChangeItem {
+  category: ChangeCategory;
+  title: string;
+  description: string;
+}
+
+export interface ReleaseEntry {
+  version: string;
+  title: string;
+  date: string;
+  summary: string;
+  changes: ReleaseChangeItem[];
+}
+
+export const APP_VERSION = '1.2.0';
+
+export const CHANGELOG_RELEASES: ReleaseEntry[] = [
+  {
+    version: '1.2.0',
+    title: 'Walkthrough, About Guide, Resizable Panes & Session Save',
+    date: '2026-11-29',
+    summary:
+      'Major usability update with interactive onboarding, full multi-pane resizing, collapsible console dock, cleaner heap/flow output, and automatic session persistence.',
+    changes: [
+      {
+        category: 'New',
+        title: 'About Guide & Version Release Notes',
+        description:
+          'Added the About usage guide beside Tutorial plus clickable version info and automatic What\'s New popup whenever new changes ship.',
+      },
+      {
+        category: 'New',
+        title: 'First-Time User Quick Tour',
+        description:
+          'Interactive 5-step walkthrough highlighting Controls, Source Editor, Control Flow, Memory, and Scanner Console without blurring focused panels.',
+      },
+      {
+        category: 'New',
+        title: 'Resize Every Workspace Divider',
+        description:
+          'Added drag handles between Control Flow and Memory, Call Stack and Heap, and the Bottom Console Dock (double-click any divider to reset).',
+      },
+      {
+        category: 'New',
+        title: 'Hide / Show Bottom Console Bar',
+        description:
+          'Toggle or collapse the bottom Console dock cleanly from the Execution bar or dock header, with a waiting-input badge when Scanner pauses.',
+      },
+      {
+        category: 'New',
+        title: 'Full Local Session Persistence',
+        description:
+          'Automatically saves active preset, Java edits, stdin input, breakpoints, execution step, layout mode, and custom pane sizes to localStorage with a Revert button.',
+      },
+      {
+        category: 'Fixed',
+        title: 'Cleaner Visualization & Call Stack Scrolling',
+        description:
+          'Hid System.out print statements from Control Flow and unreferenced print formatting strings from Heap by default, and fixed stack frame scroll clipping.',
+      },
+    ],
+  },
+  {
+    version: '1.1.0',
+    title: 'Obsidian Design Language & Tailwind CSS v4',
+    date: '2026-11-28',
+    summary:
+      'Redesigned the workbench around obsidian surfaces, violet/emerald/amber execution indicators, vertical Stack-over-Heap cards, and a full-width bottom dock.',
+    changes: [
+      {
+        category: 'Improved',
+        title: 'Obsidian & Violet Workbench Theme',
+        description:
+          'Migrated styling to Tailwind CSS v4 with high-contrast dark surfaces, violet execution markers, and milestone timeline dots.',
+      },
+      {
+        category: 'Improved',
+        title: 'Unified Bottom Console, Variables & Events Dock',
+        description:
+          'Combined stdout/stderr Console, flat Variables table, and clickable Events flame strip into one docked panel.',
+      },
+    ],
+  },
+  {
+    version: '1.0.0',
+    title: 'JavaViz Initial Release',
+    date: '2026-11-27',
+    summary:
+      'Launched browser-based Java step-by-step interpreter with AST blocks, heap object graph, SVG pointers, and Scanner(System.in) interaction.',
+    changes: [
+      {
+        category: 'New',
+        title: 'In-Browser Java VM & Draggable Heap Graph',
+        description:
+          'Added deterministic step snapshots, interactive CodeMirror 6 breakpoints, draggable Heap cards, animated SVG pointer arrows, and interactive Scanner prompts.',
+      },
+    ],
+  },
+];

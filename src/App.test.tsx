@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
 
@@ -185,5 +185,75 @@ describe('JavaViz React Playground', () => {
     expect(screen.getByTestId('step-counter').textContent).toBe(savedStepText);
     expect(screen.getByText(/Waiting for nextInt\(\) · line 11/)).toBeTruthy();
     expect(screen.queryByLabelText('JVM Heap Memory')).toBeNull();
+  });
+
+  it('can hide and show the bottom console bar and persists preference', () => {
+    const first = render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
+
+    expect(screen.getByTestId('console-output')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide bottom console bar' }));
+    expect(screen.queryByTestId('console-output')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Show bottom console bar' })).toBeTruthy();
+    first.unmount();
+
+    render(<App />);
+    expect(screen.queryByTestId('console-output')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show bottom console bar' }));
+    expect(screen.getByTestId('console-output')).toBeTruthy();
+  });
+
+  it('provides resize separators for all split panels including Control Flow / Memory, Stack / Heap, and Console', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
+
+    expect(screen.getByRole('separator', { name: 'Resize editor and visualization panels' })).toBeTruthy();
+    expect(screen.getByRole('separator', { name: 'Resize Control Flow and Memory panels' })).toBeTruthy();
+    expect(screen.getByRole('separator', { name: 'Resize Call Stack and Heap panels' })).toBeTruthy();
+    expect(screen.getByRole('separator', { name: 'Resize bottom console height' })).toBeTruthy();
+  });
+
+  it('opens About guide beside Tutorial button and can replay Quick Tour', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open about guide' }));
+    const aboutDialog = screen.getByRole('dialog', { name: 'About JavaViz and usage guide' });
+    expect(aboutDialog).toBeTruthy();
+    expect(screen.getByText('About JavaViz')).toBeTruthy();
+    expect(screen.getByText(/What is this\?/i)).toBeTruthy();
+    expect(screen.getByText(/How to Use It/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Replay Quick Tour/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'About JavaViz and usage guide' })).toBeNull();
+    });
+    expect(screen.getByRole('dialog', { name: 'First-time user tutorial' })).toBeTruthy();
+  });
+
+  it('displays version info and automatically pops up What\'s New once per version for users', async () => {
+    // Returning user on older/unrecorded version should see the What's New release notes automatically
+    window.localStorage.setItem('javaviz:tutorial-seen', '1');
+    const returningRender = render(<App />);
+
+    expect(screen.getByRole('button', { name: 'Open version and changelog' }).textContent).toBe('v1.2.0');
+    expect(screen.getByRole('dialog', { name: 'Version info and changelog' })).toBeTruthy();
+    expect(screen.getByText(/Latest Release · v1\.2\.0/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Got it/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Version info and changelog' })).toBeNull();
+    });
+    expect(window.localStorage.getItem('javaviz:last-seen-version')).toBe('1.2.0');
+    returningRender.unmount();
+
+    // Reloading on the same version does not auto-pop again, but can be reopened via the version badge
+    render(<App />);
+    expect(screen.queryByRole('dialog', { name: 'Version info and changelog' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open version and changelog' }));
+    expect(screen.getByRole('dialog', { name: 'Version info and changelog' })).toBeTruthy();
   });
 });

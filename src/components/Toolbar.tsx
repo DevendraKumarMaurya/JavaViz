@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   HelpCircle,
+  Info,
   Pause,
   Play,
   RotateCcw,
@@ -13,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { CodePreset, ExecutionSnapshot, ExecutionTrace } from '../engine';
+import { APP_VERSION } from '../utils/changelog';
 
 interface ToolbarProps {
   presets: CodePreset[];
@@ -32,6 +34,8 @@ interface ToolbarProps {
   snapshot?: ExecutionSnapshot;
   trace: ExecutionTrace;
   onOpenTutorial: () => void;
+  onOpenAbout: () => void;
+  onOpenWhatsNew: () => void;
 }
 
 const iconBtnClass =
@@ -55,6 +59,8 @@ export function Toolbar({
   snapshot,
   trace,
   onOpenTutorial,
+  onOpenAbout,
+  onOpenWhatsNew,
 }: ToolbarProps) {
   const canBack = stepIndex > 0;
   const canForward = stepIndex < totalSteps - 1;
@@ -88,6 +94,15 @@ export function Toolbar({
             <span className="text-[9.5px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded bg-card border border-edge-subtle text-ink-faint">
               BETA
             </span>
+            <button
+              type="button"
+              onClick={onOpenWhatsNew}
+              aria-label="Open version and changelog"
+              title="View version info and what's new"
+              className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand/12 border border-brand-bright/30 text-brand-bright hover:bg-brand/22 cursor-pointer transition-colors"
+            >
+              v{APP_VERSION}
+            </button>
           </div>
 
           <span className="text-edge-strong text-xs select-none">/</span>
@@ -112,6 +127,18 @@ export function Toolbar({
           >
             <HelpCircle size={13} className="text-brand-bright" />
             <span className="hidden sm:inline text-[11px] font-sans font-medium">Tutorial</span>
+          </motion.button>
+          <motion.button
+            type="button"
+            onClick={onOpenAbout}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.94 }}
+            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-panel border border-edge-subtle text-ink-muted hover:text-ink hover:border-edge-strong cursor-pointer transition-colors"
+            title="About JavaViz and usage guide"
+            aria-label="Open about guide"
+          >
+            <Info size={13} className="text-sky-400" />
+            <span className="hidden sm:inline text-[11px] font-sans font-medium">About</span>
           </motion.button>
         </div>
       </div>

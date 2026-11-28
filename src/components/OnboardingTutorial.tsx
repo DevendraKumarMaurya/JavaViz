@@ -333,7 +333,7 @@ export function OnboardingTutorial({
   }, [isOpen, isLast, onClose]);
 
   const Icon = step.icon;
-  const popover = computePopoverStyle(targetRect, viewport, 380, cardHeight, step.preferPlacement);
+  const popover = computePopoverStyle(targetRect, viewport, 420, cardHeight, step.preferPlacement);
 
   return (
     <AnimatePresence>
@@ -490,11 +490,25 @@ export function OnboardingTutorial({
                   </span>
                 </div>
               )}
+
+              {isLast && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onTryScannerDemo();
+                    onClose();
+                  }}
+                  className="inline-flex items-center justify-center gap-2 w-full px-3 py-2 rounded-lg border border-amber-400/40 bg-amber-400/12 text-amber-300 text-xs font-semibold hover:bg-amber-400/20 cursor-pointer whitespace-nowrap transition-colors"
+                >
+                  <Sparkles size={13} className="shrink-0" />
+                  <span>Try Scanner Demo</span>
+                </button>
+              )}
             </div>
 
             {/* Progress Dots & Actions Footer */}
-            <div className="flex items-center justify-between gap-3 px-4 py-3 bg-surface border-t border-edge-subtle">
-              <div className="flex items-center gap-1.5">
+            <div className="flex items-center justify-between gap-2 px-4 py-3 bg-surface border-t border-edge-subtle">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {TUTORIAL_STEPS.map((s, idx) => (
                   <button
                     key={s.id}
@@ -510,55 +524,44 @@ export function OnboardingTutorial({
                 ))}
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-2.5 py-1.5 rounded-md text-xs font-medium text-ink-faint hover:text-ink cursor-pointer transition-colors"
-                >
-                  Skip tour
-                </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {!isLast && (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-2 py-1.5 rounded-md text-xs font-medium text-ink-faint hover:text-ink cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                  >
+                    Skip tour
+                  </button>
+                )}
 
                 {!isFirst && (
                   <button
                     type="button"
                     onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-edge-subtle bg-card text-xs font-medium text-ink hover:bg-card-hover cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-edge-subtle bg-card text-xs font-medium text-ink hover:bg-card-hover cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <ArrowLeft size={12} />
+                    <ArrowLeft size={12} className="shrink-0" />
                     <span>Back</span>
                   </button>
                 )}
 
                 {isLast ? (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onTryScannerDemo();
-                        onClose();
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-amber-400/40 bg-amber-400/12 text-amber-300 text-xs font-semibold hover:bg-amber-400/20 cursor-pointer"
-                    >
-                      <Sparkles size={12} />
-                      <span>Try Scanner Demo</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-gradient-to-r from-[#7c5cff] to-[#6366f1] text-white text-xs font-semibold cursor-pointer hover:brightness-110"
-                    >
-                      <span>Start Exploring</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="inline-flex items-center justify-center gap-1 px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#7c5cff] to-[#6366f1] text-white text-xs font-semibold cursor-pointer hover:brightness-110 whitespace-nowrap shrink-0"
+                  >
+                    <span>Start Exploring</span>
+                  </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setStepIdx((i) => Math.min(TUTORIAL_STEPS.length - 1, i + 1))}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-gradient-to-r from-[#7c5cff] to-[#6366f1] text-white text-xs font-semibold cursor-pointer hover:brightness-110"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-gradient-to-r from-[#7c5cff] to-[#6366f1] text-white text-xs font-semibold cursor-pointer hover:brightness-110 whitespace-nowrap shrink-0"
                   >
                     <span>Next Step</span>
-                    <ArrowRight size={12} />
+                    <ArrowRight size={12} className="shrink-0" />
                   </button>
                 )}
               </div>

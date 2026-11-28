@@ -32,21 +32,22 @@
   }
 
   ::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
   }
 
   ::-webkit-scrollbar-track {
-    background: transparent;
+    background: rgba(255, 255, 255, 0.02);
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #272735;
+    background: #3a3a4e;
     border-radius: 999px;
+    border: 1px solid transparent;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #38384c;
+    background: #555572;
   }
 }
 
@@ -64,7 +65,8 @@
 
 @layer components {
   .workspace-grid {
-    grid-template-columns: minmax(300px, var(--left-pane-width, 36%)) 5px 1fr;
+    grid-template-columns: minmax(300px, var(--left-pane-width, 36%)) 5px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .pane-resizer::after {
@@ -159,26 +161,53 @@
   }
 
   .right-stage-layout.mode-split {
-    grid-template-columns: minmax(270px, 47%) 1fr;
-    grid-template-rows: 1fr;
+    grid-template-columns: minmax(220px, var(--blocks-pane-width, 47%)) 5px minmax(240px, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .right-stage-resizer {
+    display: block;
   }
 
   .right-stage-layout.mode-blocks,
   .right-stage-layout.mode-memory {
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
 
   /* Memory panel stacks Call Stack over Heap cleanly */
   .viz-stage {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(160px, 46%) 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(110px, var(--stack-pane-height, 46%)) 5px minmax(0, 1fr);
+  }
+
+  .stack-resizer::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 32px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--color-edge-strong);
+    opacity: 0.6;
+    transition: opacity 0.14s ease, background 0.14s ease;
+  }
+
+  .stack-resizer:hover::after,
+  .stack-resizer.is-active::after {
+    background: #8b5cf6;
+    opacity: 1;
   }
 
   @media (max-width: 1180px) {
     .right-stage-layout.mode-split {
-      grid-template-columns: 1fr;
-      grid-template-rows: minmax(200px, 48%) 1fr;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(180px, 48%) minmax(0, 1fr);
+    }
+    .right-stage-resizer {
+      display: none;
     }
   }
 

@@ -25,9 +25,13 @@ describe('localStorage workspace persistence utilities', () => {
       stepIndex: 3,
       speed: 2,
       leftPanePct: 44,
+      blocksPanePct: 52,
+      stackPanePct: 38,
       viewMode: 'memory',
       bottomTab: 'variables',
       consoleExpanded: true,
+      consoleHeightPx: 240,
+      consoleHidden: true,
     });
     expect(ok).toBe(true);
 
@@ -42,9 +46,13 @@ describe('localStorage workspace persistence utilities', () => {
       stepIndex: 3,
       speed: 2,
       leftPanePct: 44,
+      blocksPanePct: 52,
+      stackPanePct: 38,
       viewMode: 'memory',
       bottomTab: 'variables',
       consoleExpanded: true,
+      consoleHeightPx: 240,
+      consoleHidden: true,
     });
   });
 
@@ -89,9 +97,13 @@ describe('localStorage workspace persistence utilities', () => {
       stepIndex: 0,
       speed: 1,
       leftPanePct: 60,
+      blocksPanePct: 47,
+      stackPanePct: 46,
       viewMode: 'split',
       bottomTab: 'console',
       consoleExpanded: false,
+      consoleHeightPx: 126,
+      consoleHidden: false,
     });
   });
 
@@ -114,6 +126,7 @@ describe('localStorage workspace persistence utilities', () => {
       viewMode: 'split',
       bottomTab: 'console',
       consoleExpanded: false,
+      consoleHidden: false,
     });
     expect(loadSavedWorkspace()).not.toBeNull();
     clearSavedWorkspace();
