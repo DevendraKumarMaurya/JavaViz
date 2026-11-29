@@ -929,14 +929,29 @@ class JavaVM implements VMHost {
       } else {
         status = 'runtime-error';
         const msg = err instanceof Error ? err.message : String(err);
+        const lastSnap = this.snapshots[this.snapshots.length - 1];
+        const fallbackLoc: SourceLocation | undefined =
+          lastSnap?.activeRange ??
+          (lastSnap?.activeLine
+            ? {
+                startLine: lastSnap.activeLine,
+                startColumn: 1,
+                endLine: lastSnap.activeLine,
+                endColumn: 1,
+                startOffset: 0,
+                endOffset: 0,
+              }
+            : undefined);
+        const errLoc = (err as { loc?: SourceLocation })?.loc ?? fallbackLoc;
         errorInfo = {
           type: 'RuntimeError',
           message: msg,
-          line: this.snapshots[this.snapshots.length - 1]?.activeLine ?? 1,
-          stackTrace: this.buildStackTrace(),
+          line: errLoc?.startLine ?? 1,
+          column: errLoc?.startColumn,
+          stackTrace: this.buildStackTrace(errLoc),
         };
         if (this.stepCount < this.maxSteps) {
-          this.emitStep('error', 'Runtime Error', msg);
+          this.emitStep('error', 'Runtime Error', msg, errLoc);
         }
       }
     }
@@ -2288,7 +2303,9 @@ class JavaVM implements VMHost {
         }
       }
 
-      throw new Error(`Method '${expr.methodName}' not found`);
+      const err = new Error(`Method '${expr.methodName}' not found`);
+      (err as Error & { loc?: SourceLocation }).loc = expr.loc;
+      throw err;
     }
 
     // Unqualified call in current class / hierarchy
@@ -2309,7 +2326,9 @@ class JavaVM implements VMHost {
       }
     }
 
-    throw new Error(`Method '${expr.methodName}' not found`);
+    const err = new Error(`Method '${expr.methodName}' not found`);
+    (err as Error & { loc?: SourceLocation }).loc = expr.loc;
+    throw err;
   }
 
   private findMethod(

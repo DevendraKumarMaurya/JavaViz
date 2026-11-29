@@ -215,4 +215,94 @@ describe('Java Visualization Engine', () => {
     expect(last.stdout).toContain('Sum=30');
     expect(last.stdout).toContain('Mismatch caught');
   });
+
+  it('supports PriorityQueue.addAll(map.keySet()) with lambda Integer.compare (frequencySort)', () => {
+    const code = `
+      import java.util.*;
+
+      public class Main {
+          static String frequencySort(String s) {
+              HashMap<Character, Integer> map = new HashMap<>();
+              for (char ch : s.toCharArray()) {
+                  map.put(ch, map.getOrDefault(ch, 0) + 1);
+              }
+              PriorityQueue<Character> pq = new PriorityQueue<>(
+                  (a, b) -> Integer.compare(map.get(b), map.get(a))
+              );
+              pq.addAll(map.keySet());
+              StringBuilder result = new StringBuilder();
+              while (!pq.isEmpty()) {
+                  char ch = pq.poll();
+                  int frequency = map.get(ch);
+                  for (int i = 0; i < frequency; i++) {
+                      result.append(ch);
+                  }
+              }
+              return result.toString();
+          }
+
+          public static void main(String[] args) {
+              Scanner sc = new Scanner(System.in);
+              String s = sc.next();
+              System.out.println(frequencySort(s));
+          }
+      }
+    `;
+
+    const trace = visualizeJava(code, { stdin: 'abbccc' });
+    expect(trace.status, trace.error?.message).toBe('completed');
+    const last = trace.snapshots[trace.snapshots.length - 1];
+    expect(last.stdout.trim()).toBe('cccbba');
+
+    const treeTrace = visualizeJava(code, { stdin: 'tree' });
+    expect(treeTrace.status, treeTrace.error?.message).toBe('completed');
+    const treeOut = treeTrace.snapshots[treeTrace.snapshots.length - 1].stdout.trim();
+    expect(['eetr', 'eert']).toContain(treeOut);
+  });
+
+  it('supports Collection bulk methods (addAll, containsAll, removeAll, putAll) and accurate stack trace lines', () => {
+    const code = `
+      import java.util.*;
+
+      public class Main {
+          public static void main(String[] args) {
+              List<Integer> a = new ArrayList<>();
+              a.add(1);
+              a.add(2);
+              List<Integer> b = new ArrayList<>();
+              b.add(3);
+              b.add(4);
+              a.addAll(b);
+              a.addAll(0, Arrays.asList(0));
+              Set<Integer> s = new HashSet<>();
+              s.addAll(a);
+              HashMap<String, Integer> m1 = new HashMap<>();
+              m1.put("x", 10);
+              HashMap<String, Integer> m2 = new HashMap<>(m1);
+              System.out.println(a.containsAll(b) + " " + s.size() + " " + m2.get("x"));
+              a.removeAll(b);
+              System.out.println(a.toString());
+          }
+      }
+    `;
+    const trace = visualizeJava(code);
+    expect(trace.status, trace.error?.message).toBe('completed');
+    const last = trace.snapshots[trace.snapshots.length - 1];
+    expect(last.stdout).toContain('true 5 10');
+    expect(last.stdout).toContain('[0, 1, 2]');
+
+    const badCode = [
+      'import java.util.*;',
+      'public class Main {',
+      '  public static void main(String[] args) {',
+      '    List<Integer> list = new ArrayList<>();',
+      '    list.nonExistent();',
+      '  }',
+      '}',
+    ].join('\n');
+    const errTrace = visualizeJava(badCode);
+    expect(errTrace.status).toBe('runtime-error');
+    expect(errTrace.error?.line).toBe(5);
+    expect(errTrace.error?.stackTrace?.[0]).toBe('at Main.main(line 5)');
+  });
 });

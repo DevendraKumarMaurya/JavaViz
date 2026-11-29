@@ -60,6 +60,12 @@ export const CHANGELOG_RELEASES: ReleaseEntry[] = [
         description:
           'Rebuilt WhatsNewModal with highlight summary cards, category filters, and an expandable Full Changelog history tab, plus added CHANGELOG.md and refreshed README.md.',
       },
+      {
+        category: 'Fixed',
+        title: 'Collection Bulk Operations (addAll) & Runtime Stack Lines',
+        description:
+          'Added addAll, containsAll, removeAll, and retainAll across PriorityQueue, List, Set, Stack, and Queue (preserving comparator sorting), Map.putAll / HashMap copy constructor, and accurate line numbers on RuntimeError stack traces.',
+      },
     ],
   },
   {

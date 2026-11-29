@@ -205,6 +205,40 @@ export function formatPrintf(fmt: string, args: JavaValue[], heap: Record<string
   return out;
 }
 
+function sortPriorityQueueElements(
+  host: VMHost,
+  obj: HeapObject,
+  els: JavaValue[],
+  loc?: SourceLocation,
+): void {
+  if (obj.className !== 'PriorityQueue') return;
+  const cmp = host.getComparator(obj.id);
+  if (cmp) {
+    els.sort((a, b) =>
+      Math.trunc(toNumeric(unboxIfNeeded(host.callCallable(cmp, [a, b], loc), host.heap))),
+    );
+  } else {
+    els.sort((a, b) => compareJavaValues(a, b, host.heap));
+  }
+}
+
+function extractCollectionElements(
+  host: VMHost,
+  arg: JavaValue | undefined,
+  loc?: SourceLocation,
+): JavaValue[] {
+  if (!arg || arg.kind === 'null') {
+    host.throwRuntimeException('NullPointerException', 'Collection cannot be null', loc);
+  }
+  if (arg.kind === 'ref') {
+    const srcObj = host.heap[arg.heapId];
+    if (srcObj?.elements) {
+      return [...srcObj.elements];
+    }
+  }
+  host.throwRuntimeException('IllegalArgumentException', 'Expected a Collection argument', loc);
+}
+
 function compareJavaValues(a: JavaValue, b: JavaValue, heap: Record<string, HeapObject>): number {
   const ua = unboxIfNeeded(a, heap);
   const ub = unboxIfNeeded(b, heap);
@@ -296,10 +330,19 @@ export function tryBuiltinConstructor(
     return refVal(id, 'PriorityQueue');
   }
   if (className === 'HashMap' || className === 'LinkedHashMap' || className === 'TreeMap') {
+    const entries: Array<{ key: JavaValue; value: JavaValue }> = [];
+    if (args.length === 1 && args[0].kind === 'ref') {
+      const src = host.heap[args[0].heapId];
+      if (src?.kind === 'map' && src.entries) {
+        for (const e of src.entries) {
+          entries.push({ key: e.key, value: e.value });
+        }
+      }
+    }
     const id = host.allocHeapObject({
       kind: 'map',
       className,
-      entries: [],
+      entries,
     });
     return refVal(id, className);
   }
@@ -1064,17 +1107,91 @@ export function tryBuiltinInstanceCall(
           return { handled: true, value: voidVal() };
         }
         els.push(args[0]);
-        if (obj.className === 'PriorityQueue') {
-          const cmp = host.getComparator(obj.id);
-          if (cmp) {
-            els.sort((a, b) => Math.trunc(toNumeric(unboxIfNeeded(host.callCallable(cmp, [a, b], loc), host.heap))));
-          } else {
-            els.sort((a, b) => compareJavaValues(a, b, host.heap));
-          }
-        }
+        sortPriorityQueueElements(host, obj, els, loc);
         host.markHeapModified(obj.id);
         host.emitStep('field-write', `${obj.className}.add`, `Added ${formatJavaValue(args[0], host.heap)} to ${obj.id}`, loc);
         return { handled: true, value: primBoolean(true) };
+      }
+      case 'addAll': {
+        if (args.length === 2 && obj.kind !== 'queue' && obj.kind !== 'set') {
+          const idx = num(0);
+          if (idx < 0 || idx > els.length) {
+            host.throwRuntimeException('IndexOutOfBoundsException', `Index ${idx}`, loc);
+          }
+          const incoming = extractCollectionElements(host, args[1], loc);
+          els.splice(idx, 0, ...incoming);
+          if (incoming.length > 0) {
+            host.markHeapModified(obj.id);
+            host.emitStep(
+              'field-write',
+              `${obj.className}.addAll(${idx})`,
+              `Inserted ${incoming.length} item(s) into ${obj.id}`,
+              loc,
+            );
+          }
+          return { handled: true, value: primBoolean(incoming.length > 0) };
+        }
+        const incoming = extractCollectionElements(host, args[0], loc);
+        let changed = false;
+        if (obj.kind === 'set') {
+          for (const item of incoming) {
+            if (!els.some((el) => javaValuesEqual(el, item, host.heap))) {
+              els.push(item);
+              changed = true;
+            }
+          }
+        } else if (incoming.length > 0) {
+          els.push(...incoming);
+          sortPriorityQueueElements(host, obj, els, loc);
+          changed = true;
+        }
+        if (changed) {
+          host.markHeapModified(obj.id);
+          host.emitStep(
+            'field-write',
+            `${obj.className}.addAll`,
+            `Added ${incoming.length} item(s) to ${obj.id}`,
+            loc,
+          );
+        }
+        return { handled: true, value: primBoolean(changed) };
+      }
+      case 'containsAll': {
+        const incoming = extractCollectionElements(host, args[0], loc);
+        return {
+          handled: true,
+          value: primBoolean(
+            incoming.every((item) => els.some((el) => javaValuesEqual(el, item, host.heap))),
+          ),
+        };
+      }
+      case 'removeAll': {
+        const incoming = extractCollectionElements(host, args[0], loc);
+        const beforeLen = els.length;
+        const kept = els.filter((el) => !incoming.some((rem) => javaValuesEqual(el, rem, host.heap)));
+        if (kept.length !== beforeLen) {
+          els.length = 0;
+          els.push(...kept);
+          sortPriorityQueueElements(host, obj, els, loc);
+          host.markHeapModified(obj.id);
+          host.emitStep('field-write', `${obj.className}.removeAll`, `Updated ${obj.id}`, loc);
+          return { handled: true, value: primBoolean(true) };
+        }
+        return { handled: true, value: primBoolean(false) };
+      }
+      case 'retainAll': {
+        const incoming = extractCollectionElements(host, args[0], loc);
+        const beforeLen = els.length;
+        const kept = els.filter((el) => incoming.some((keep) => javaValuesEqual(el, keep, host.heap)));
+        if (kept.length !== beforeLen) {
+          els.length = 0;
+          els.push(...kept);
+          sortPriorityQueueElements(host, obj, els, loc);
+          host.markHeapModified(obj.id);
+          host.emitStep('field-write', `${obj.className}.retainAll`, `Updated ${obj.id}`, loc);
+          return { handled: true, value: primBoolean(true) };
+        }
+        return { handled: true, value: primBoolean(false) };
       }
       case 'addFirst':
         els.unshift(args[0]);
@@ -1083,14 +1200,7 @@ export function tryBuiltinInstanceCall(
       case 'addLast':
       case 'offer':
         els.push(args[0]);
-        if (obj.className === 'PriorityQueue') {
-          const cmp = host.getComparator(obj.id);
-          if (cmp) {
-            els.sort((a, b) => Math.trunc(toNumeric(unboxIfNeeded(host.callCallable(cmp, [a, b], loc), host.heap))));
-          } else {
-            els.sort((a, b) => compareJavaValues(a, b, host.heap));
-          }
-        }
+        sortPriorityQueueElements(host, obj, els, loc);
         host.markHeapModified(obj.id);
         host.emitStep('field-write', `${obj.className}.${methodName}`, `Added ${formatJavaValue(args[0], host.heap)} to ${obj.id}`, loc);
         return { handled: true, value: methodName === 'offer' ? primBoolean(true) : voidVal() };
@@ -1229,6 +1339,22 @@ export function tryBuiltinInstanceCall(
         entries.push({ key: args[0], value: args[1] });
         host.markHeapModified(obj.id);
         return { handled: true, value: nullVal() };
+      }
+      case 'putAll': {
+        const other = args[0];
+        if (!other || other.kind === 'null') {
+          host.throwRuntimeException('NullPointerException', 'Map cannot be null', loc);
+        }
+        const srcObj = other.kind === 'ref' ? host.heap[other.heapId] : undefined;
+        if (srcObj?.kind === 'map' && srcObj.entries) {
+          for (const e of srcObj.entries) {
+            const existing = findEntry(e.key);
+            if (existing) existing.value = e.value;
+            else entries.push({ key: e.key, value: e.value });
+          }
+          host.markHeapModified(obj.id);
+        }
+        return { handled: true, value: voidVal() };
       }
       case 'get': {
         const existing = findEntry(args[0]);

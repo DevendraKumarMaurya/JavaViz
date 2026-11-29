@@ -15,6 +15,10 @@ All notable changes to JavaViz are documented in this file.
 - Redesigned `WhatsNewModal` with featured release cards, change-category filters (`All`, `New`, `Improved`, `Fixed`), quick shortcut chips, and an expandable **Full Changelog** version browser.
 - Refreshed `README.md`, updated `AboutModal` shortcuts, and added theme-aware contrast styling for badges and tooltips in light and dark modes.
 
+### Fixed
+- Added `addAll`, `containsAll`, `removeAll`, and `retainAll` for `PriorityQueue`, `List`, `Set`, `Stack`, and `Queue` (preserving comparator sorting), plus `Map.putAll` and `new HashMap<>(map)` copy construction.
+- Fixed `RuntimeError` stack traces showing `(line ?)` so exact failing method line numbers are reported.
+
 ## [1.2.1] - 2026-11-29
 
 ### Added
