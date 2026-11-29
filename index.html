@@ -3,12 +3,101 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JavaViz — Interactive Java Code Execution &amp; Memory Visualizer</title>
+    <meta
+      name="description"
+      content="Free in-browser Java execution visualizer and step-by-step debugger. Trace control flow, call stack frames, heap objects, pointers, and Scanner I/O live."
+    />
+    <meta
+      name="keywords"
+      content="Java visualizer, Java code execution visualizer, Java memory visualizer, Java stack and heap visualizer, online Java debugger, Java DSA visualizer, Scanner visualizer"
+    />
+    <meta name="author" content="JavaViz" />
+    <meta name="application-name" content="JavaViz" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="theme-color" content="#0a0a0d" />
+
+    <!-- Open Graph / Social Sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="JavaViz" />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:title"
+      content="JavaViz — Interactive Java Code Execution &amp; Memory Visualizer"
+    />
+    <meta
+      property="og:description"
+      content="Trace Java control flow blocks, call stack frames, draggable heap objects, pointer references, and interactive Scanner I/O step by step in your browser."
+    />
+    <meta property="og:image" content="/javaviz-logo.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1254" />
+    <meta property="og:image:height" content="1254" />
+    <meta
+      property="og:image:alt"
+      content="JavaViz circular logo with coffee cup steam emblem and JavaViz wordmark"
+    />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta
+      name="twitter:title"
+      content="JavaViz — Interactive Java Code Execution &amp; Memory Visualizer"
+    />
+    <meta
+      name="twitter:description"
+      content="In-browser Java VM visualizer showing live control flow, stack frames, heap object graphs, SVG pointers, and Scanner I/O."
+    />
+    <meta name="twitter:image" content="/javaviz-logo.png" />
+    <meta name="twitter:image:alt" content="JavaViz logo" />
+
     <link rel="icon" type="image/png" href="/javaviz-logo.png" />
     <link rel="apple-touch-icon" href="/javaviz-logo.png" />
-    <title>JavaViz — Interactive Java Code Execution Visualizer</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- Structured Data (Schema.org WebApplication) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "JavaViz",
+        "alternateName": "JavaViz — Interactive Java Code Execution Visualizer",
+        "description": "Browser-based interactive Java execution visualizer and step-by-step debugger showing control flow blocks, JVM call stack frames, draggable heap memory graphs, SVG pointer references, and Scanner console I/O.",
+        "applicationCategory": "DeveloperApplication, EducationalApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript and an HTML5 browser",
+        "softwareVersion": "1.2.2",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "image": "/javaviz-logo.png",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Step-by-step Java code execution trace",
+          "Interactive control flow blocks with branch and loop visualization",
+          "Live JVM Call Stack frames and Heap memory object graph with SVG pointers",
+          "Interactive Scanner(System.in) input prompts and console output sync",
+          "CodeMirror 6 Java editor with syntax autocomplete, auto-brackets, and code beautifier",
+          "Obsidian Dark, Daylight Light, Arctic Midnight, and Monokai Ember themes"
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main>
+        <h1>JavaViz — Interactive Java Code Execution &amp; Memory Visualizer</h1>
+        <p>
+          JavaViz is a browser-based Java execution visualizer that traces Java code step by step,
+          illustrating control flow blocks, call stack frames, heap objects, reference pointers, and
+          interactive Scanner I/O. Please enable JavaScript in your browser to launch the workbench.
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

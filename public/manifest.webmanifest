@@ -1,0 +1,19 @@
+{
+  "name": "JavaViz — Interactive Java Code Execution Visualizer",
+  "short_name": "JavaViz",
+  "description": "In-browser Java code execution visualizer for control flow, call stack frames, heap memory graphs, pointer references, and Scanner I/O.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0d",
+  "theme_color": "#7c5cff",
+  "lang": "en",
+  "categories": ["education", "developer tools", "utilities"],
+  "icons": [
+    {
+      "src": "/javaviz-logo.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

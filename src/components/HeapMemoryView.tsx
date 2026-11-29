@@ -278,13 +278,13 @@ export function HeapMemoryView({
                         <div className="flex flex-col gap-1.5">
                           <div className="flex items-center justify-between gap-3 font-mono text-[11px]">
                             <span className="text-ink-faint">source</span>
-                            <span className="inline-flex px-1.5 py-0.5 rounded-[5px] font-mono text-[11px] font-medium bg-[#181822] border border-edge-subtle text-sky-300">
+                            <span className="inline-flex px-1.5 py-0.5 rounded-[5px] font-mono text-[11px] font-medium bg-card border border-edge-subtle text-sky-300">
                               {obj.scannerState?.source ?? 'System.in'}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-3 font-mono text-[11px]">
                             <span className="text-ink-faint">cursor</span>
-                            <span className="inline-flex px-1.5 py-0.5 rounded-[5px] font-mono text-[11px] font-medium bg-[#181822] border border-edge-subtle text-sky-300">
+                            <span className="inline-flex px-1.5 py-0.5 rounded-[5px] font-mono text-[11px] font-medium bg-card border border-edge-subtle text-sky-300">
                               pos {obj.scannerState?.position ?? 0}
                             </span>
                           </div>

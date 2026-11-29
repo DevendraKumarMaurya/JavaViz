@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { EditorState, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
+import { Compartment, EditorState, Prec, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
 import {
   Decoration,
   type DecorationSet,
@@ -9,12 +9,23 @@ import {
   gutter,
   keymap,
   lineNumbers,
+  tooltips,
 } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import {
+  acceptCompletion,
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  startCompletion,
+} from '@codemirror/autocomplete';
+import { bracketMatching, indentUnit } from '@codemirror/language';
 import { java } from '@codemirror/lang-java';
-import { oneDark } from '@codemirror/theme-one-dark';
-import { Code2, RotateCcw } from 'lucide-react';
+import { Check, Code2, RotateCcw, WandSparkles } from 'lucide-react';
 import type { EngineErrorInfo, SourceLocation } from '../engine';
+import { formatJavaCode } from '../utils/javaFormatter';
+import { javaCompletionSource } from '../utils/javaSuggestions';
+import { getCodeMirrorThemeExtension, type AppThemeId } from '../utils/themes';
 
 const setActiveLineEffect = StateEffect.define<number | null>();
 const setBreakpointsEffect = StateEffect.define<number[]>();
@@ -115,6 +126,7 @@ interface JavaEditorProps {
   isDirty: boolean;
   isPresetCustomized?: boolean;
   onRevertPreset?: () => void;
+  theme?: AppThemeId;
 }
 
 export function JavaEditor({
@@ -129,24 +141,102 @@ export function JavaEditor({
   isDirty,
   isPresetCustomized = false,
   onRevertPreset,
+  theme = 'obsidian',
 }: JavaEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
+  const themeCompartmentRef = useRef<Compartment>(new Compartment());
   const onChangeRef = useRef(onChange);
   const onToggleBpRef = useRef(onToggleBreakpoint);
   const onRunRef = useRef(onRunShortcut);
+  const formatTimerRef = useRef<number | null>(null);
+  const [justFormatted, setJustFormatted] = useState(false);
 
   onChangeRef.current = onChange;
   onToggleBpRef.current = onToggleBreakpoint;
   onRunRef.current = onRunShortcut;
 
+  const handleBeautify = useCallback(() => {
+    const view = viewRef.current;
+    const raw = view ? view.state.doc.toString() : code;
+    const formatted = formatJavaCode(raw);
+
+    if (view && formatted !== raw) {
+      const prevHead = view.state.selection.main.head;
+      const clampedHead = Math.min(prevHead, formatted.length);
+      view.dispatch({
+        changes: { from: 0, to: raw.length, insert: formatted },
+        selection: { anchor: clampedHead },
+      });
+    } else if (!view && formatted !== code) {
+      onChangeRef.current(formatted);
+    }
+
+    if (formatTimerRef.current !== null) {
+      window.clearTimeout(formatTimerRef.current);
+    }
+    setJustFormatted(true);
+    formatTimerRef.current = window.setTimeout(() => {
+      setJustFormatted(false);
+      formatTimerRef.current = null;
+    }, 1200);
+  }, [code]);
+
+  const handleBeautifyRef = useRef(handleBeautify);
+  handleBeautifyRef.current = handleBeautify;
+
+  useEffect(() => {
+    return () => {
+      if (formatTimerRef.current !== null) {
+        window.clearTimeout(formatTimerRef.current);
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (!hostRef.current) return;
+
+    const completionAcceptKeymap = Prec.highest(
+      keymap.of([
+        {
+          key: 'Ctrl-Space',
+          run: startCompletion,
+        },
+        {
+          key: 'Tab',
+          run: acceptCompletion,
+        },
+        {
+          key: 'Shift-Alt-f',
+          run: () => {
+            handleBeautifyRef.current();
+            return true;
+          },
+        },
+      ]),
+    );
 
     const state = EditorState.create({
       doc: code,
       extensions: [
         history(),
+        indentUnit.of('    '),
+        closeBrackets(),
+        bracketMatching(),
+        tooltips({
+          position: 'fixed',
+          parent: typeof document !== 'undefined' ? document.body : undefined,
+        }),
+        completionAcceptKeymap,
+        autocompletion({
+          override: [javaCompletionSource],
+          activateOnTyping: true,
+          activateOnTypingDelay: 30,
+          selectOnOpen: true,
+          interactionDelay: 0,
+          closeOnBlur: true,
+          maxRenderedOptions: 12,
+        }),
         keymap.of([
           {
             key: 'Mod-Enter',
@@ -155,6 +245,7 @@ export function JavaEditor({
               return true;
             },
           },
+          ...closeBracketsKeymap,
           indentWithTab,
           ...defaultKeymap,
           ...historyKeymap,
@@ -178,7 +269,7 @@ export function JavaEditor({
         }),
         lineNumbers(),
         java(),
-        oneDark,
+        themeCompartmentRef.current.of(getCodeMirrorThemeExtension(theme)),
         activeLineDecorField,
         activeGutterField,
         breakpointsField,
@@ -201,6 +292,14 @@ export function JavaEditor({
       viewRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({
+      effects: themeCompartmentRef.current.reconfigure(getCodeMirrorThemeExtension(theme)),
+    });
+  }, [theme]);
 
   useEffect(() => {
     const view = viewRef.current;
@@ -256,6 +355,20 @@ export function JavaEditor({
         </div>
 
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleBeautify}
+            className={`inline-flex items-center gap-1 font-mono text-[10px] px-2 py-0.5 rounded border cursor-pointer transition-colors ${
+              justFormatted
+                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                : 'bg-card text-ink-muted border-edge-subtle hover:text-ink hover:border-edge-strong'
+            }`}
+            title="Beautify / Format Java code (Shift+Alt+F)"
+            aria-label="Beautify Java code"
+          >
+            {justFormatted ? <Check size={10} /> : <WandSparkles size={10} />}
+            <span>{justFormatted ? 'Beautified' : 'Beautify'}</span>
+          </button>
           {isPresetCustomized && onRevertPreset && (
             <button
               type="button"
@@ -279,7 +392,10 @@ export function JavaEditor({
         </div>
       </div>
 
-      <div ref={hostRef} className="codemirror-host flex-1 min-h-0 overflow-hidden flex flex-col font-mono text-[13px]" />
+      <div
+        ref={hostRef}
+        className="codemirror-host flex-1 min-h-0 overflow-hidden flex flex-col font-mono text-[13px]"
+      />
 
       <AnimatePresence initial={false}>
         {error && (
@@ -316,9 +432,14 @@ export function JavaEditor({
           <span className="text-edge-strong">|</span>
           <span>Java source</span>
         </div>
-        <span>
-          Ln {activeLine ?? 1}, Col {activeRange?.startColumn ?? 1} &nbsp; UTF-8
-        </span>
+        <div className="flex items-center gap-2.5">
+          <span className="hidden md:inline text-ink-faint/80">Auto ()</span>
+          <span className="hidden sm:inline text-ink-faint/80">Shift+Alt+F beautify</span>
+          <span className="hidden sm:inline text-ink-faint/80">Ctrl+Space suggest</span>
+          <span>
+            Ln {activeLine ?? 1}, Col {activeRange?.startColumn ?? 1} &nbsp; UTF-8
+          </span>
+        </div>
       </div>
     </section>
   );

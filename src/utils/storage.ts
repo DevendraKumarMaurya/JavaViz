@@ -1,4 +1,5 @@
 import { JAVA_PRESETS } from '../engine';
+import { isValidAppTheme, type AppThemeId } from './themes';
 
 export type VizViewMode = 'split' | 'blocks' | 'memory';
 export type BottomDockTab = 'console' | 'variables' | 'events';
@@ -20,6 +21,7 @@ export interface SavedWorkspaceState {
   consoleExpanded: boolean;
   consoleHeightPx?: number;
   consoleHidden?: boolean;
+  theme?: AppThemeId;
 }
 
 export const WORKSPACE_STORAGE_KEY = 'javaviz:workspace:v1';
@@ -170,6 +172,8 @@ export function loadSavedWorkspace(): SavedWorkspaceState | null {
     const consoleHidden =
       typeof record.consoleHidden === 'boolean' ? record.consoleHidden : false;
 
+    const theme = isValidAppTheme(record.theme) ? record.theme : undefined;
+
     return {
       version: 1,
       selectedPresetId,
@@ -187,6 +191,7 @@ export function loadSavedWorkspace(): SavedWorkspaceState | null {
       consoleExpanded,
       consoleHeightPx,
       consoleHidden,
+      theme,
     };
   } catch {
     return null;

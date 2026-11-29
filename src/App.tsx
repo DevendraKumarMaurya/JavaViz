@@ -23,8 +23,10 @@ import { ExecutionBlocksPanel } from './components/ExecutionBlocksPanel';
 import { ExecutionTimeline } from './components/ExecutionTimeline';
 import { OnboardingTutorial } from './components/OnboardingTutorial';
 import { AboutModal } from './components/AboutModal';
+import { GlobalHoverTooltip } from './components/GlobalHoverTooltip';
 import { WhatsNewModal } from './components/WhatsNewModal';
 import { APP_VERSION } from './utils/changelog';
+import { loadSavedTheme, saveThemePreference, type AppThemeId } from './utils/themes';
 import {
   loadLastSeenVersion,
   loadSavedWorkspace,
@@ -53,6 +55,7 @@ interface InitialAppBootstrap {
   consoleExpanded: boolean;
   consoleHeightPx: number;
   consoleHidden: boolean;
+  theme: AppThemeId;
   tutorialSeen: boolean;
   lastSeenVersion: string | null;
 }
@@ -82,6 +85,7 @@ function createInitialAppBootstrap(): InitialAppBootstrap {
       consoleExpanded: false,
       consoleHeightPx: 126,
       consoleHidden: false,
+      theme: loadSavedTheme(),
       tutorialSeen: loadTutorialSeen(),
       lastSeenVersion: loadLastSeenVersion(),
     };
@@ -109,6 +113,7 @@ function createInitialAppBootstrap(): InitialAppBootstrap {
     consoleExpanded: saved.consoleExpanded,
     consoleHeightPx: saved.consoleHeightPx ?? (saved.consoleExpanded ? 220 : 126),
     consoleHidden: saved.consoleHidden ?? false,
+    theme: saved.theme ?? loadSavedTheme(),
     tutorialSeen: loadTutorialSeen(),
     lastSeenVersion: loadLastSeenVersion(),
   };
@@ -136,6 +141,7 @@ export function App() {
   const [consoleExpanded, setConsoleExpanded] = useState(initial.consoleExpanded);
   const [consoleHeightPx, setConsoleHeightPx] = useState(initial.consoleHeightPx);
   const [consoleHidden, setConsoleHidden] = useState(initial.consoleHidden);
+  const [theme, setTheme] = useState<AppThemeId>(initial.theme);
   const [isTutorialOpen, setIsTutorialOpen] = useState<boolean>(() => !initial.tutorialSeen);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isWhatsNewOpen, setIsWhatsNewOpen] = useState<boolean>(
@@ -188,6 +194,7 @@ export function App() {
       consoleExpanded,
       consoleHeightPx,
       consoleHidden,
+      theme,
     }),
     [
       selectedPresetId,
@@ -205,11 +212,30 @@ export function App() {
       consoleExpanded,
       consoleHeightPx,
       consoleHidden,
+      theme,
     ],
   );
 
   const latestPayloadRef = useRef(latestWorkspacePayload);
   latestPayloadRef.current = latestWorkspacePayload;
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    saveThemePreference(theme);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute(
+        'content',
+        theme === 'daylight'
+          ? '#f4f6fb'
+          : theme === 'midnight'
+            ? '#08101a'
+            : theme === 'monokai'
+              ? '#121116'
+              : '#0a0a0d',
+      );
+    }
+  }, [theme]);
 
   useEffect(() => {
     if (isDraggingSplit || isDraggingBlocksSplit || isDraggingConsoleSplit) return;
@@ -506,6 +532,8 @@ export function App() {
             setIsAboutOpen(false);
             setIsWhatsNewOpen(true);
           }}
+          theme={theme}
+          onThemeChange={setTheme}
         />
 
         <main
@@ -532,6 +560,7 @@ export function App() {
               isDirty={isDirty}
               isPresetCustomized={isPresetCustomized}
               onRevertPreset={() => handleSelectPreset(activePreset.id)}
+              theme={theme}
             />
           </motion.div>
 
@@ -979,6 +1008,8 @@ export function App() {
           isOpen={isWhatsNewOpen}
           onClose={handleCloseWhatsNew}
         />
+
+        <GlobalHoverTooltip />
       </div>
     </MotionConfig>
   );

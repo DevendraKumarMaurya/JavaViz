@@ -1,24 +1,41 @@
-# JavaViz
+# JavaViz (v1.2.2)
 
 JavaViz is an interactive Java code execution visualizer and browser-based JVM inspection workbench. It parses Java source code directly in TypeScript, executes programs deterministically inside an isolated step-by-step virtual machine, and visualizes control flow, stack frames, heap allocations, reference pointers, and standard I/O in real time without requiring a backend server.
 
+See [CHANGELOG.md](./CHANGELOG.md) for full release history and version updates.
+
 ## Product Overview
 
-Understanding how Java code behaves at runtime often requires connecting abstract syntax to concrete changes in memory. JavaViz bridges that gap by pairing a full-featured Java source editor with synchronized visual panels:
+Understanding how Java code behaves at runtime requires connecting source syntax to concrete changes in memory. JavaViz pairs a smart CodeMirror 6 Java editor with synchronized execution views:
 
-- **Interactive Control Flow Blocks (`Blocks Flow` and `Blocks + Memory`)**: Converts parsed Java classes, methods, constructors, loops (`for`, `while`, `do-while`, enhanced `for`), conditionals (`if/else`, `switch`), and `try/catch/finally` blocks into nested, color-coded visual blocks under `CONTROL FLOW`. Each block displays live runtime values, branch decisions (`TRUE` / `FALSE`), loop iteration counters, and inline step explanations while omitting `System.out.*` / `System.err.*` print rows to keep the flow focused on logic. Clicking any statement block jumps directly to the execution step where that statement runs.
-- **JVM Call Stack and Scope Frames**: Displays active method and constructor frames, `this` references, return values, local variables with `changed` badges, block/loop scopes, and static class fields. Consecutive variable mutations trigger clear visual highlights.
-- **JVM Heap Memory and Reference Graph**: Renders allocated objects, 1D/2D arrays, referenced `String` instances (with an optional **String Pool** toggle to reveal unreferenced/interned and temporary formatting strings), `StringBuilder`, `ArrayList`, `LinkedList`, `Stack`, `ArrayDeque`, `PriorityQueue`, `HashMap`, `HashSet`, `Scanner`, enums, and lambdas. Live SVG pointer arrows connect stack variables, object fields, and array slots to their target heap objects (highlighting newly updated references). Cards can be dragged to arrange data structures and clicked to focus or pin reference subgraphs.
-- **Interactive `Scanner(System.in)` Support**: Programs that read from `System.in` pause cleanly at `next()`, `nextLine()`, `nextInt()`, `nextDouble()`, or `hasNext*()` calls and present an interactive user input field, or accept pre-filled multi-line input via the buffer editor.
-- **Java Code Editor, Timeline & Bottom Dock**: Powered by CodeMirror 6 with Java syntax highlighting, active execution line markers, clickable gutter breakpoints, step forward/back controls, variable-speed playback, a milestone timeline scrubber, and a collapsible bottom dock (`Console`, `Variables`, and `Events` with the clickable call-depth flame strip) where clicking any output row jumps to the step that produced it.
-- **Guided First-Time Tutorial**: Automatically highlights each workspace region (`Controls & Timeline`, `Source Editor`, `Control Flow`, `Call Stack & Heap`, and `Scanner & Console`) on a user's first visit, supports keyboard navigation, and can be reopened anytime from the top **Tutorial** button.
-- **Automatic Local Session Persistence**: Validates and saves the current preset, edited Java code, compiled trace source, `stdin` buffer, breakpoints, step position, speed, split width, and layout preferences to `localStorage` so sessions restore cleanly across reloads, with a **Revert** action to reset customized presets to their default templates.
+- **Smart Java Editor, Autocomplete, Bracket Pairing & Beautifier**:
+  - **Java Syntax Dropdown (`@codemirror/autocomplete`)**: Suggests Java keywords (`class`, `public`, `private`, `void`, `extends`, `implements`, etc.), built-in classes, snippets (`sout`, `psvm`, `fori`, `scanner`, `ifelse`, `trycatch`), local variables, custom class members, and `.` APIs (`System.out`, `Scanner`, `List`, `Map`, `Arrays`, `Math`) automatically while typing or on demand via `Ctrl + Space`.
+  - **Auto-Closing Brackets & Quotes**: Automatically pairs `(`, `[`, `{`, `'`, and `"` as you type, highlights matching brackets, skips existing closing tokens, and deletes empty pairs with a single `Backspace`.
+  - **AST-Aware Java Code Beautifier**: Formats messy or unindented code with one click on **Beautify** (or `Shift + Alt + F`) using `@codemirror/lang-java` while preserving comments, strings, generics, imports, and array initializers.
+  - **Debugging & Editing Controls**: Active execution gutter arrows, clickable line-number breakpoints, inline compile/runtime error banners, and a **Revert** button for customized presets.
+- **Interactive Control Flow Blocks (`Blocks Flow` and `Blocks + Memory`)**: Converts parsed Java classes, methods, constructors, loops (`for`, `while`, `do-while`, enhanced `for`), conditionals (`if/else`, `switch`), and `try/catch/finally` blocks into nested, color-coded visual blocks under `CONTROL FLOW` with live runtime values, branch decisions (`TRUE` / `FALSE`), and loop counters while omitting `System.out.*` / `System.err.*` print rows by default. Clicking any block jumps directly to that execution step.
+- **JVM Call Stack and Scope Frames**: Displays active method and constructor frames, `this` references, return values, local variables with `changed` badges, block/loop scopes, and static class fields.
+- **JVM Heap Memory and Reference Graph**: Renders allocated objects, 1D/2D arrays, referenced `String` instances (with an optional **String Pool** toggle), `StringBuilder`, `ArrayList`, `LinkedList`, `Stack`, `ArrayDeque`, `PriorityQueue`, `HashMap`, `HashSet`, `Scanner`, enums, and lambdas. Live SVG pointer arrows connect variables and fields to heap objects; cards can be dragged to untangle structures and clicked to focus or pin pointer paths.
+- **Multi-Theme Workbench & Editor**: Switch cleanly between **Obsidian Dark**, **Daylight Light**, **Arctic Midnight**, and **Monokai Ember** from the header bar. Theme changes apply immediately across UI panels, badges, timeline tracks, and CodeMirror syntax highlighting and persist across browser reloads.
+- **Resizable Multi-Pane Workspace & Hideable Console Dock**: Drag dividers to resize the Editor/Execution split, Control Flow/Memory split, Stack/Heap split, and Bottom Console Dock height (double-click any divider to reset), or toggle visibility of the bottom console bar from the Execution header.
+- **Interactive `Scanner(System.in)` Support**: Programs reading `System.in` pause cleanly at `next()`, `nextLine()`, `nextInt()`, `nextDouble()`, or `hasNext*()` calls with an interactive prompt bar or pre-filled `stdin` buffer.
+- **Onboarding Quick Tour, About Guide & What's New Changelog**: Includes a 5-step interactive tutorial on first visit, an **About** usage guide beside Tutorial, and an automatic **What's New** popup on new releases (reopenable via the header `v1.2.2` badge).
+- **Automatic Local Session Persistence**: Saves preset selection, edited code, `stdin` buffer, breakpoints, step position, playback speed, active theme, console dock state, and split proportions in `localStorage`.
+
+## Keyboard Shortcuts
+
+- `Ctrl + Space` — Open Java syntax completion dropdown anywhere in the editor
+- `Tab` / `Enter` — Accept the selected syntax suggestion (also steps through snippet fields)
+- `Shift + Alt + F` — Beautify / format Java code in the editor
+- `Ctrl/Cmd + Enter` — Compile and run the current Java source
+- `Space` — Play or pause execution playback
+- `ArrowLeft` / `ArrowRight` — Step backward or forward one trace snapshot
 
 ## Supported Java Features
 
 ### Language Constructs
 - Multiple classes per file, nested classes, inheritance (`extends`), `super(...)` and `this(...)` constructor chaining, method overloading, dynamic dispatch, and `static` fields/initializers
-- `enum` declarations and Java `record` types (with synthesized fields, canonical constructors, and accessors)
+- `enum` declarations and Java `record` types (synthesized fields, canonical constructors, accessors)
 - Primitives (`byte`, `short`, `char`, `int`, `long`, `float`, `double`, `boolean`), `var` type inference, casts, `instanceof` (including pattern variables), and Java integer division/numeric promotion rules
 - Control flow: `if`/`else`, `for`, enhanced `for-each`, `while`, `do-while`, labeled `break`/`continue`, classic and arrow `switch` statements/expressions, `try`/`catch`/`finally`, multi-catch, try-with-resources, and `throw`
 - Single- and multi-dimensional arrays, array initializers, lambdas, and method references
@@ -35,7 +52,6 @@ Understanding how Java code behaves at runtime often requires connecting abstrac
 
 ## Included Presets
 
-JavaViz ships with built-in example programs accessible from the toolbar:
 - **Reverse Linked List**: Heap node allocation and pointer rewiring (`prev`, `curr`, `next`)
 - **Scanner User Input**: Interactive `Scanner(System.in)` prompts for strings and integers
 - **Recursive Fibonacci**: Call stack growth, recursion depth, and return value propagation
@@ -49,31 +65,42 @@ JavaViz ships with built-in example programs accessible from the toolbar:
 The codebase separates the headless Java execution engine from the React visualization workbench:
 
 ```text
+public/
+  javaviz-logo.png                Browser favicon and static logo asset
 src/
+  assets/
+    javaviz-logo.png              Bundled application logo used in modals & header
   engine/
-    ast.ts          Typed Java AST node definitions
-    parser.ts       java-parser CST-to-AST lowering and syntax error extraction
-    values.ts       Primitive coercions, formatting, and Java equality semantics
-    builtins.ts     Standard library types, collections, Scanner, and System I/O
-    interpreter.ts  Step-by-step Java VM interpreter and immutable snapshot recorder
-    presets.ts      Curated Java example programs
-    types.ts        Public execution trace, snapshot, stack, heap, and event types
-    index.ts        Public headless engine API
+    ast.ts                        Typed Java AST node definitions
+    parser.ts                     java-parser CST-to-AST lowering and syntax error extraction
+    values.ts                     Primitive coercions, formatting, and Java equality semantics
+    builtins.ts                   Standard library types, collections, Scanner, and System I/O
+    interpreter.ts                Step-by-step Java VM interpreter and snapshot recorder
+    presets.ts                    Curated Java example programs
+    types.ts                      Public execution trace, snapshot, stack, heap, and event types
+    index.ts                      Public headless engine API
   components/
-    Toolbar.tsx               Preset switcher, transport controls, speed, tutorial trigger, and scrubber
-    JavaEditor.tsx            CodeMirror 6 editor with breakpoints, revert trigger, and error diagnostics
-    UserInputPanel.tsx        Interactive System.in prompt and multi-line stdin buffer
-    ConsolePanel.tsx          Step-synchronized stdout/stderr output viewer
-    ExecutionBlocksPanel.tsx  Nested AST-driven execution blocks with live values
-    MemoryStage.tsx           Combined stack/heap stage and animated SVG arrow layer
-    CallStackPanel.tsx        Stack frames, scoped variables, and static fields
-    HeapMemoryView.tsx        Draggable heap object, array, collection, and Scanner cards
-    ValueBadge.tsx            Value and heap-reference pill renderer
-    ExecutionTimeline.tsx     Clickable call-depth timeline strip
-    OnboardingTutorial.tsx    Spotlight first-time user tour overlay
+    Toolbar.tsx                   Brand/version pill, theme switcher, presets, transport, scrubber
+    JavaEditor.tsx                CodeMirror 6 editor with autocomplete, brackets, beautifier, breakpoints
+    UserInputPanel.tsx            Interactive System.in prompt and multi-line stdin buffer
+    ConsolePanel.tsx              Step-synchronized stdout/stderr output viewer
+    ExecutionBlocksPanel.tsx      Nested AST-driven execution blocks with live values
+    MemoryStage.tsx               Resizable stack/heap stage and animated SVG pointer arrows
+    CallStackPanel.tsx            Stack frames, scoped variables, and static fields
+    HeapMemoryView.tsx            Draggable heap object, array, collection, and Scanner cards
+    ValueBadge.tsx                Theme-aware value and heap-reference pill renderer
+    ExecutionTimeline.tsx         Clickable call-depth flame strip
+    OnboardingTutorial.tsx        Spotlight first-time user tour overlay
+    AboutModal.tsx                Product overview, step-by-step usage guide, and shortcuts
+    WhatsNewModal.tsx             Latest release highlights and interactive version changelog
   utils/
-    storage.ts                Validated localStorage persistence for workspace sessions and tour state
-  App.tsx                     Application state, layout switcher, bottom dock, and resizable split pane
+    changelog.ts                  App version constant (1.2.2) and structured release history
+    javaFormatter.ts              Lezer AST-aware Java code beautifier
+    javaSuggestions.ts            Java syntax, snippet, symbol, and dot-member completion source
+    storage.ts                    Validated localStorage persistence for workspace & preferences
+    themes.ts                     App & CodeMirror theme definitions (Obsidian, Daylight, Midnight, Monokai)
+  App.tsx                         Root layout, theme synchronization, dock toggles, and split resizers
+CHANGELOG.md                      Human-readable release history across all versions
 ```
 
 ## Headless Engine API
@@ -107,14 +134,14 @@ npm run dev
 ### Available Scripts
 - `npm run dev`: Start the Vite development server
 - `npm run typecheck`: Run TypeScript type checking (`tsc --noEmit`)
-- `npm test`: Run the Vitest engine and UI test suite
+- `npm test`: Run the Vitest engine, utility, and UI test suites
 - `npm run build`: Type-check and build the production bundle into `dist/`
 
 ## Tech Stack
 - React 19 and TypeScript
-- Vite 8 and Vitest
-- Tailwind CSS v4 (`@tailwindcss/vite`) for styling
-- `java-parser` for Java syntax parsing
-- CodeMirror 6 (`@codemirror/lang-java`) for the code editor
-- Framer Motion for layout transitions, draggable heap nodes, and animated pointer paths
+- Vite 8 and Vitest (`vitest` + `@testing-library/react` + `jsdom`)
+- Tailwind CSS v4 (`@tailwindcss/vite`) with multi-theme CSS variables
+- `java-parser` for Java execution AST parsing
+- CodeMirror 6 (`@codemirror/state`, `@codemirror/view`, `@codemirror/lang-java`, `@codemirror/language`, `@codemirror/autocomplete`, `@codemirror/commands`, `@codemirror/theme-one-dark`)
+- Framer Motion for layout transitions, modal springs, and animated pointer paths
 - Lucide React for icons

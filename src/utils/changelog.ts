@@ -14,9 +14,54 @@ export interface ReleaseEntry {
   changes: ReleaseChangeItem[];
 }
 
-export const APP_VERSION = '1.2.1';
+export const APP_VERSION = '1.2.2';
 
 export const CHANGELOG_RELEASES: ReleaseEntry[] = [
+  {
+    version: '1.2.2',
+    title: 'Smart Editor DX, Beautifier & Multi-Theme Workbench',
+    date: '2026-11-29',
+    summary:
+      'Upgraded coding productivity with @codemirror/autocomplete syntax suggestions, an AST-aware Java beautifier, automatic bracket/quote pairing, 4 switchable UI & editor themes, a redesigned What\'s New dialog, and refreshed documentation.',
+    changes: [
+      {
+        category: 'New',
+        title: 'Java Syntax Autocomplete (@codemirror/autocomplete)',
+        description:
+          'Added context-aware Java syntax dropdown completions while typing and on Ctrl + Space—covering keywords (class, public, void, extends), snippets (sout, psvm, fori), local variables, custom class members, and JDK APIs like System.out and Scanner.',
+      },
+      {
+        category: 'New',
+        title: 'AST-Aware Java Code Beautifier',
+        description:
+          'Added a one-click Beautify button and Shift + Alt + F shortcut powered by @codemirror/lang-java that formats 4-space indentation, blocks, loops, generics, array initializers, and operator spacing while preserving strings and comments.',
+      },
+      {
+        category: 'New',
+        title: 'Auto-Closing Parentheses, Brackets & Quotes',
+        description:
+          'Automatically inserts matching (), [], {}, "", and \'\' pairs as you type, highlights matching brackets, and deletes empty pairs together on Backspace.',
+      },
+      {
+        category: 'New',
+        title: '4 Workbench & CodeMirror Themes',
+        description:
+          'Added a persistent theme selector (Obsidian Dark, Daylight Light, Arctic Midnight, and Monokai Ember) syncing all workbench panels, badges, execution arrows, and editor syntax colors.',
+      },
+      {
+        category: 'Improved',
+        title: 'Custom Themed Dropdown Menus & Hover Tooltips',
+        description:
+          'Replaced native OS select dropdowns (Theme, Java Preset, Playback Speed) and browser title popups with custom theme-matched dropdown menus and floating hover tooltips showing formatted hints and keyboard shortcut chips.',
+      },
+      {
+        category: 'Improved',
+        title: 'Redesigned What\'s New Modal & Refreshed Docs',
+        description:
+          'Rebuilt WhatsNewModal with highlight summary cards, category filters, and an expandable Full Changelog history tab, plus added CHANGELOG.md and refreshed README.md.',
+      },
+    ],
+  },
   {
     version: '1.2.1',
     title: 'Official JavaViz Logo & Branding',
@@ -107,7 +152,7 @@ export const CHANGELOG_RELEASES: ReleaseEntry[] = [
   {
     version: '1.0.0',
     title: 'JavaViz Initial Release',
-    date: '2026-11-27',
+    date: '2026-11-28',
     summary:
       'Launched browser-based Java step-by-step interpreter with AST blocks, heap object graph, SVG pointers, and Scanner(System.in) interaction.',
     changes: [

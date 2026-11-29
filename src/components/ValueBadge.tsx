@@ -27,7 +27,7 @@ export function ValueBadge({
     return (
       <motion.span
         key="null"
-        className={`${pillBase} bg-[#181822] border border-edge-subtle/80 text-amber-200/75 italic`}
+        className={`${pillBase} bg-card border border-edge-subtle/80 text-amber-200/75 italic`}
         initial={{ scale: 0.9, opacity: 0.55 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.16 }}
@@ -38,14 +38,14 @@ export function ValueBadge({
   }
   if (value.kind === 'void') {
     return (
-      <span className={`${pillBase} bg-[#181822] border border-edge-subtle/80 text-ink-faint italic`}>
+      <span className={`${pillBase} bg-card border border-edge-subtle/80 text-ink-faint italic`}>
         void
       </span>
     );
   }
   if (value.kind === 'uninitialized') {
     return (
-      <span className={`${pillBase} bg-[#181822] border border-edge-subtle/80 text-ink-faint italic`}>
+      <span className={`${pillBase} bg-card border border-edge-subtle/80 text-ink-faint italic`}>
         uninit
       </span>
     );
@@ -62,7 +62,7 @@ export function ValueBadge({
         ? value.value
           ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25'
           : 'text-rose-300 bg-rose-500/10 border-rose-500/25'
-        : 'text-ink bg-[#181822] border-edge-subtle';
+        : 'text-ink bg-card border-edge-subtle';
     return (
       <motion.span
         key={`${value.type}:${display}`}
@@ -79,7 +79,7 @@ export function ValueBadge({
   const obj = heap[value.heapId];
   if (!obj) {
     return (
-      <span className={`${pillBase} bg-[#181822] border border-edge-subtle text-ink-faint italic`}>
+      <span className={`${pillBase} bg-card border border-edge-subtle text-ink-faint italic`}>
         {value.heapId}
       </span>
     );
@@ -89,7 +89,7 @@ export function ValueBadge({
     return (
       <motion.span
         key={`enum:${obj.className}.${obj.enumConstant}`}
-        className={`${pillBase} bg-[#181822] border border-edge-subtle text-sky-300`}
+        className={`${pillBase} bg-card border border-edge-subtle text-sky-300`}
         initial={{ scale: 0.9, opacity: 0.6 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.16 }}
@@ -137,7 +137,7 @@ export function ValueBadge({
     <motion.button
       key={`ref:${obj.id}`}
       type="button"
-      className={`${pillBase} bg-[#1c1830] text-violet-300 border cursor-pointer transition-[border-color,background-color,box-shadow] duration-150 ${
+      className={`${pillBase} bg-brand/14 text-violet-300 border cursor-pointer transition-[border-color,background-color,box-shadow] duration-150 ${
         isPinned
           ? 'border-violet-400 ring-2 ring-violet-400/45 bg-violet-500/20'
           : isActive

@@ -4,16 +4,21 @@ import {
   ChevronRight,
   HelpCircle,
   Info,
+  Moon,
+  Palette,
   Pause,
   Play,
   RotateCcw,
   SkipBack,
   SkipForward,
   StepForward,
+  Sun,
   Zap,
 } from 'lucide-react';
 import type { CodePreset, ExecutionSnapshot, ExecutionTrace } from '../engine';
 import { APP_VERSION } from '../utils/changelog';
+import { APP_THEMES, type AppThemeId } from '../utils/themes';
+import { CustomSelect } from './CustomSelect';
 import javavizLogo from '../assets/javaviz-logo.png';
 
 interface ToolbarProps {
@@ -36,6 +41,8 @@ interface ToolbarProps {
   onOpenTutorial: () => void;
   onOpenAbout: () => void;
   onOpenWhatsNew: () => void;
+  theme: AppThemeId;
+  onThemeChange: (theme: AppThemeId) => void;
 }
 
 const iconBtnClass =
@@ -61,6 +68,8 @@ export function Toolbar({
   onOpenTutorial,
   onOpenAbout,
   onOpenWhatsNew,
+  theme,
+  onThemeChange,
 }: ToolbarProps) {
   const canBack = stepIndex > 0;
   const canForward = stepIndex < totalSteps - 1;
@@ -86,10 +95,15 @@ export function Toolbar({
             <motion.img
               src={javavizLogo}
               alt="JavaViz logo"
+              width={28}
+              height={28}
+              decoding="async"
               whileHover={{ scale: 1.08 }}
               className="w-7 h-7 rounded-full object-cover bg-white ring-1 ring-edge-strong shadow-xs shrink-0"
             />
-            <span className="text-[13.5px] font-bold tracking-tight text-ink">javaviz</span>
+            <h1 className="text-[13.5px] font-bold tracking-tight text-ink m-0 leading-none">
+              javaviz
+            </h1>
             <span className="text-[9.5px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded bg-card border border-edge-subtle text-ink-faint">
               BETA
             </span>
@@ -115,6 +129,30 @@ export function Toolbar({
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             <span>JDK 21 Sandbox</span>
           </span>
+          <CustomSelect
+            ariaLabel="Select application theme"
+            title="Switch application & editor theme"
+            value={theme}
+            onChange={onThemeChange}
+            align="right"
+            leadingIcon={
+              theme === 'daylight' ? (
+                <Sun size={12} className="text-amber-400" />
+              ) : theme === 'obsidian' ? (
+                <Moon size={12} className="text-brand-bright" />
+              ) : (
+                <Palette size={12} className="text-brand-bright" />
+              )
+            }
+            options={APP_THEMES.map((t) => ({
+              value: t.id,
+              label: t.label,
+              swatch: { bg: t.swatchBg, accent: t.swatchAccent },
+            }))}
+            buttonClassName="px-2 py-1 rounded-md bg-panel border border-edge-subtle text-ink-muted hover:text-ink hover:border-edge-strong text-[11px] font-sans font-medium"
+            menuClassName="w-[186px]"
+            optionTextClassName="text-[11.5px] font-sans font-medium"
+          />
           <motion.button
             type="button"
             onClick={onOpenTutorial}
@@ -146,21 +184,22 @@ export function Toolbar({
       <div data-tour-id="controls">
       <header className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-b border-edge-subtle bg-surface">
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="relative flex items-center">
-            <span className="absolute left-2.5 w-2 h-2 rounded-full bg-brand-bright pointer-events-none" />
-            <select
-              aria-label="Select Java preset"
-              className="bg-panel text-ink border border-edge-subtle rounded-lg pl-6 pr-3 py-1.5 text-xs font-medium cursor-pointer outline-none max-w-[240px] hover:border-edge-strong focus:border-brand-bright"
-              value={selectedPresetId}
-              onChange={(e) => onSelectPreset(e.target.value)}
-            >
-              {presets.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.category}: {p.title}
-                </option>
-              ))}
-            </select>
-          </div>
+          <CustomSelect
+            ariaLabel="Select Java preset"
+            title="Choose an example Java program"
+            value={selectedPresetId}
+            onChange={onSelectPreset}
+            leadingIcon={<span className="w-2 h-2 rounded-full bg-brand-bright inline-block" />}
+            options={presets.map((p) => ({
+              value: p.id,
+              badge: p.category,
+              label: p.title,
+              triggerLabel: `${p.category}: ${p.title}`,
+            }))}
+            buttonClassName="bg-panel text-ink border border-edge-subtle rounded-lg px-2.5 py-1.5 text-xs font-medium max-w-[250px] hover:border-edge-strong"
+            menuClassName="w-[300px]"
+            optionTextClassName="text-xs font-medium"
+          />
 
           <motion.button
             type="button"
@@ -269,20 +308,23 @@ export function Toolbar({
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-panel border border-edge-subtle">
-            <Zap size={12} className="text-amber-400" />
-            <select
-              aria-label="Playback speed"
-              className="bg-transparent text-ink-muted text-xs font-mono cursor-pointer outline-none"
-              value={speed}
-              onChange={(e) => onSpeedChange(Number(e.target.value))}
-            >
-              <option value={0.5} className="bg-panel">0.5x</option>
-              <option value={1} className="bg-panel">1x</option>
-              <option value={2} className="bg-panel">2x</option>
-              <option value={4} className="bg-panel">4x</option>
-            </select>
-          </div>
+          <CustomSelect
+            ariaLabel="Playback speed"
+            title="Select step playback speed"
+            value={speed}
+            onChange={onSpeedChange}
+            align="right"
+            leadingIcon={<Zap size={12} className="text-amber-400" />}
+            options={[
+              { value: 0.5, label: '0.5x' },
+              { value: 1, label: '1x' },
+              { value: 2, label: '2x' },
+              { value: 4, label: '4x' },
+            ]}
+            buttonClassName="px-2.5 py-1 rounded-md bg-panel border border-edge-subtle text-ink-muted hover:text-ink hover:border-edge-strong text-xs font-mono"
+            menuClassName="w-[108px]"
+            optionTextClassName="text-xs font-mono"
+          />
         </div>
       </header>
 
@@ -327,7 +369,7 @@ export function Toolbar({
             ))}
           </div>
           <motion.div
-            className="absolute left-0 h-[3px] rounded-full bg-gradient-to-r from-[#7c5cff] to-[#a78bfa] pointer-events-none"
+            className="absolute left-0 h-[3px] rounded-full bg-gradient-to-r from-brand to-brand-bright pointer-events-none"
             initial={false}
             animate={{ width: `${progressPct}%` }}
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}

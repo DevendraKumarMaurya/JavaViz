@@ -1,6 +1,6 @@
 {
   "name": "java-code-visualizer",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Interactive Java execution visualizer engine and React playground",
   "private": true,
   "type": "module",
@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-java": "^6.0.2",
     "@codemirror/language": "^6.13.1",

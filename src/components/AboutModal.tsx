@@ -26,7 +26,7 @@ const GUIDE_STEPS = [
     step: '01',
     title: 'Write Java or Select a Preset',
     detail:
-      'Pick a built-in example (Reverse Linked List, Scanner Input, Recursive Fibonacci, Binary Search, Two Sum, OOP) or edit Main.java directly. Click line numbers to toggle breakpoints and press Ctrl/Cmd + Enter to re-compile.',
+      'Pick a built-in example (Reverse Linked List, Scanner Input, Recursive Fibonacci, Binary Search, Two Sum, OOP) or edit Main.java with live syntax suggestions (Ctrl + Space), auto-paired brackets/quotes, and Beautify (Shift + Alt + F). Click line numbers to toggle breakpoints and press Ctrl/Cmd + Enter to re-compile.',
     icon: Braces,
   },
   {
@@ -107,6 +107,9 @@ export function AboutModal({ isOpen, onClose, onOpenTutorial, onOpenWhatsNew }: 
                   src={javavizLogo}
                   alt=""
                   aria-hidden="true"
+                  width={36}
+                  height={36}
+                  decoding="async"
                   className="w-9 h-9 rounded-full object-cover bg-white ring-1 ring-edge-strong shrink-0"
                 />
                 <div className="min-w-0">
@@ -188,6 +191,8 @@ export function AboutModal({ isOpen, onClose, onOpenTutorial, onOpenWhatsNew }: 
                     <li>Space — Play / Pause execution</li>
                     <li>Left / Right Arrow — Step backward / forward</li>
                     <li>Ctrl/Cmd + Enter — Compile &amp; Run editor code</li>
+                    <li>Ctrl + Space — Trigger Java syntax suggestions</li>
+                    <li>Shift + Alt + F — Beautify / format Java code</li>
                   </ul>
                 </div>
 
