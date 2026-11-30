@@ -1,8 +1,27 @@
-import { JAVA_PRESETS } from '../engine';
+import {
+  JAVA_PRESETS,
+  parseJavaProgram,
+  type ExecutionEngineMode,
+  type JavaProgram,
+  type WasmExecutionResult,
+} from '../engine';
 import { isValidAppTheme, type AppThemeId } from './themes';
 
 export type VizViewMode = 'split' | 'blocks' | 'memory';
 export type BottomDockTab = 'console' | 'variables' | 'events';
+
+export interface StackBlockSize {
+  width: number;
+  height?: number;
+}
+
+export const STACK_BLOCK_LIMITS = {
+  defaultWidth: 310,
+  minWidth: 210,
+  maxWidth: 760,
+  minHeight: 82,
+  maxHeight: 480,
+} as const;
 
 export interface SavedWorkspaceState {
   version: 1;
@@ -16,21 +35,34 @@ export interface SavedWorkspaceState {
   leftPanePct: number;
   blocksPanePct?: number;
   stackPanePct?: number;
+  stackBlockSizes?: Record<string, StackBlockSize>;
   viewMode: VizViewMode;
   bottomTab: BottomDockTab;
   consoleExpanded: boolean;
   consoleHeightPx?: number;
   consoleHidden?: boolean;
   theme?: AppThemeId;
+  engineMode?: ExecutionEngineMode;
+  autoUsingWasm?: boolean;
+}
+
+export interface CachedWasmExecution {
+  version: 1;
+  code: string;
+  stdin: string;
+  result: WasmExecutionResult;
+  savedAt: number;
 }
 
 export const WORKSPACE_STORAGE_KEY = 'javaviz:workspace:v1';
+export const WASM_RESULT_CACHE_KEY = 'javaviz:wasm-result:v1';
 export const TUTORIAL_STORAGE_KEY = 'javaviz:tutorial-seen';
 export const LAST_SEEN_VERSION_KEY = 'javaviz:last-seen-version';
 
 const VALID_SPEEDS = new Set([0.5, 1, 2, 4]);
 const VALID_VIEW_MODES = new Set<VizViewMode>(['split', 'blocks', 'memory']);
 const VALID_BOTTOM_TABS = new Set<BottomDockTab>(['console', 'variables', 'events']);
+const VALID_ENGINE_MODES = new Set<ExecutionEngineMode>(['auto', 'visual', 'wasm']);
 
 function getStorage(): Storage | null {
   try {
@@ -173,6 +205,42 @@ export function loadSavedWorkspace(): SavedWorkspaceState | null {
       typeof record.consoleHidden === 'boolean' ? record.consoleHidden : false;
 
     const theme = isValidAppTheme(record.theme) ? record.theme : undefined;
+    const engineMode =
+      typeof record.engineMode === 'string' &&
+      VALID_ENGINE_MODES.has(record.engineMode as ExecutionEngineMode)
+        ? (record.engineMode as ExecutionEngineMode)
+        : undefined;
+    const autoUsingWasm =
+      typeof record.autoUsingWasm === 'boolean' ? record.autoUsingWasm : undefined;
+
+    let stackBlockSizes: Record<string, StackBlockSize> | undefined;
+    if (
+      typeof record.stackBlockSizes === 'object' &&
+      record.stackBlockSizes !== null &&
+      !Array.isArray(record.stackBlockSizes)
+    ) {
+      const cleaned: Record<string, StackBlockSize> = {};
+      for (const [k, rawSize] of Object.entries(record.stackBlockSizes)) {
+        if (!k || typeof rawSize !== 'object' || rawSize === null) continue;
+        const sizeRec = rawSize as Record<string, unknown>;
+        if (typeof sizeRec.width !== 'number' || !Number.isFinite(sizeRec.width)) continue;
+        const width = Math.max(
+          STACK_BLOCK_LIMITS.minWidth,
+          Math.min(STACK_BLOCK_LIMITS.maxWidth, Math.round(sizeRec.width)),
+        );
+        const height =
+          typeof sizeRec.height === 'number' && Number.isFinite(sizeRec.height)
+            ? Math.max(
+                STACK_BLOCK_LIMITS.minHeight,
+                Math.min(STACK_BLOCK_LIMITS.maxHeight, Math.round(sizeRec.height)),
+              )
+            : undefined;
+        cleaned[k] = height !== undefined ? { width, height } : { width };
+      }
+      if (Object.keys(cleaned).length > 0) {
+        stackBlockSizes = cleaned;
+      }
+    }
 
     return {
       version: 1,
@@ -186,12 +254,15 @@ export function loadSavedWorkspace(): SavedWorkspaceState | null {
       leftPanePct,
       blocksPanePct,
       stackPanePct,
+      ...(stackBlockSizes ? { stackBlockSizes } : {}),
       viewMode,
       bottomTab,
       consoleExpanded,
       consoleHeightPx,
       consoleHidden,
       theme,
+      ...(engineMode ? { engineMode } : {}),
+      ...(autoUsingWasm !== undefined ? { autoUsingWasm } : {}),
     };
   } catch {
     return null;
@@ -209,11 +280,94 @@ export function saveWorkspace(state: SavedWorkspaceState): boolean {
   }
 }
 
+export function saveCachedWasmResult(
+  code: string,
+  stdin: string,
+  result: WasmExecutionResult,
+): boolean {
+  const storage = getStorage();
+  if (!storage) return false;
+  try {
+    // Strip large AST `program` & duplicate `code` string; reconstructed on load from `code`
+    const compactTrace = result.trace
+      ? {
+          ...result.trace,
+          code: '',
+          program: undefined,
+        }
+      : result.trace;
+    const payload: CachedWasmExecution = {
+      version: 1,
+      code,
+      stdin,
+      result: {
+        ...result,
+        trace: compactTrace,
+      },
+      savedAt: Date.now(),
+    };
+    storage.setItem(WASM_RESULT_CACHE_KEY, JSON.stringify(payload));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadCachedWasmResult(
+  code: string,
+  stdin: string,
+): WasmExecutionResult | null {
+  const storage = getStorage();
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(WASM_RESULT_CACHE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const rec = parsed as Partial<CachedWasmExecution>;
+    if (rec.version !== 1 || rec.code !== code || rec.stdin !== stdin) return null;
+    if (!rec.result || typeof rec.result.ok !== 'boolean') return null;
+
+    let restoredProgram: JavaProgram | undefined;
+    if (rec.result.trace) {
+      try {
+        restoredProgram = parseJavaProgram(code).program;
+      } catch {
+        restoredProgram = undefined;
+      }
+    }
+
+    return {
+      ...rec.result,
+      trace: rec.result.trace
+        ? {
+            ...rec.result.trace,
+            code,
+            program: restoredProgram,
+          }
+        : rec.result.trace,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearCachedWasmResult(): void {
+  const storage = getStorage();
+  if (!storage) return;
+  try {
+    storage.removeItem(WASM_RESULT_CACHE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function clearSavedWorkspace(): void {
   const storage = getStorage();
   if (!storage) return;
   try {
     storage.removeItem(WORKSPACE_STORAGE_KEY);
+    storage.removeItem(WASM_RESULT_CACHE_KEY);
   } catch {
     // Ignore storage restriction errors
   }

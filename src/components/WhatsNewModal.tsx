@@ -4,13 +4,15 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Cpu,
   History,
-  Palette,
+  Play,
   Sparkles,
   Tag,
   WandSparkles,
   Wrench,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   APP_VERSION,
@@ -157,7 +159,7 @@ export function WhatsNewModal({ isOpen, onClose }: WhatsNewModalProps) {
                     </span>
                   </div>
                   <p className="text-[11px] font-mono text-ink-faint">
-                    Release highlights, editor tools &amp; full version changelog
+                    Dual-engine Wasm tracer, release highlights &amp; full changelog
                   </p>
                 </div>
               </div>
@@ -234,23 +236,49 @@ export function WhatsNewModal({ isOpen, onClose }: WhatsNewModalProps) {
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5 font-mono text-[10.5px]">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-panel border border-edge-subtle text-ink-muted">
-                        <Sparkles size={10} className="text-brand-bright" />
-                        Ctrl+Space Syntax Assist
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-panel border border-edge-subtle text-ink-muted">
-                        <WandSparkles size={10} className="text-sky-400" />
-                        Shift+Alt+F Beautify
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-panel border border-edge-subtle text-ink-muted">
-                        Auto () [] &#123;&#125; &quot;&quot;
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-panel border border-edge-subtle text-ink-muted">
-                        <Palette size={10} className="text-amber-400" />
-                        4 Color Themes
-                      </span>
+                    <div className="grid sm:grid-cols-3 gap-2 pt-0.5">
+                      <div className="rounded-lg bg-panel/85 border border-edge-subtle p-2.5 flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold text-brand-bright">
+                          <Zap size={11} />
+                          <span>Auto (Default)</span>
+                        </div>
+                        <p className="text-[11px] text-ink-muted leading-snug">
+                          Runs fast Visual VM first and switches to OpenJDK Wasm whenever needed.
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-panel/85 border border-edge-subtle p-2.5 flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold text-emerald-400">
+                          <Play size={11} />
+                          <span>Visual VM</span>
+                        </div>
+                        <p className="text-[11px] text-ink-muted leading-snug">
+                          0ms trace startup with static fields and interactive Scanner waits.
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-panel/85 border border-edge-subtle p-2.5 flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold text-sky-400">
+                          <Cpu size={11} />
+                          <span>OpenJDK 25 Wasm</span>
+                        </div>
+                        <p className="text-[11px] text-ink-muted leading-snug">
+                          Real javac + TeaVM WasmGC with live Stack, Heap &amp; Flow tracing.
+                        </p>
+                      </div>
                     </div>
+
+                    {latest.highlights && latest.highlights.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5 font-mono text-[10.5px]">
+                        {latest.highlights.map((chip) => (
+                          <span
+                            key={chip}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-panel border border-edge-subtle text-ink-muted"
+                          >
+                            <Sparkles size={10} className="text-brand-bright" />
+                            {chip}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Category Filters */}

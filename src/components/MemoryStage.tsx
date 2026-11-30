@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LayoutGroup, motion } from 'framer-motion';
 import type { ExecutionSnapshot } from '../engine';
+import type { StackBlockSize } from '../utils/storage';
 import { CallStackPanel } from './CallStackPanel';
 import { HeapMemoryView } from './HeapMemoryView';
 
@@ -9,6 +10,8 @@ interface MemoryStageProps {
   layoutKey?: string;
   stackPanePct?: number;
   onStackPanePctChange?: (pct: number) => void;
+  stackBlockSizes?: Record<string, StackBlockSize>;
+  onStackBlockSizesChange?: (next: Record<string, StackBlockSize>) => void;
 }
 
 interface ComputedArrow {
@@ -47,6 +50,8 @@ export function MemoryStage({
   layoutKey,
   stackPanePct: controlledStackPct,
   onStackPanePctChange,
+  stackBlockSizes,
+  onStackBlockSizesChange,
 }: MemoryStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [hoveredHeapId, setHoveredHeapId] = useState<string | null>(null);
@@ -284,7 +289,7 @@ export function MemoryStage({
       ro?.disconnect();
       window.removeEventListener('resize', triggerLayout);
     };
-  }, [snapshot, layoutKey, computeArrows, triggerLayout]);
+  }, [snapshot, layoutKey, stackBlockSizes, computeArrows, triggerLayout]);
 
   useEffect(() => {
     if (!isDraggingDivider) return;
@@ -352,6 +357,8 @@ export function MemoryStage({
             onHoverHeap={setHoveredHeapId}
             onSelectHeap={handleSelectHeap}
             onScrollLayoutChange={triggerLayout}
+            blockSizes={stackBlockSizes}
+            onBlockSizesChange={onStackBlockSizesChange}
           />
 
           <div

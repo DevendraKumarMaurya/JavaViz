@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { EditorView } from '@codemirror/view';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { disposeJavaWasmRuntime } from './engine';
 import App from './App';
 
 beforeAll(() => {
@@ -17,6 +18,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  disposeJavaWasmRuntime();
+  delete (window as unknown as { JavaWasm?: unknown }).JavaWasm;
 });
 
 function selectCustomOption(triggerLabel: string, optionName: string | RegExp) {
@@ -206,6 +209,13 @@ describe('JavaViz React Playground', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Show bottom console bar' }));
     expect(screen.getByTestId('console-output')).toBeTruthy();
+
+    // Footer toggle also shows "Hide Console" when console is open
+    const hideFromFooter = screen.getByRole('button', { name: 'Hide console' });
+    expect(hideFromFooter.textContent).toContain('Hide Console');
+    fireEvent.click(hideFromFooter);
+    expect(screen.queryByTestId('console-output')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Show bottom console bar' })).toBeTruthy();
   });
 
   it('provides resize separators for all split panels including Control Flow / Memory, Stack / Heap, and Console', () => {
@@ -242,26 +252,29 @@ describe('JavaViz React Playground', () => {
     const returningRender = render(<App />);
 
     expect(screen.getByAltText('JavaViz logo')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Open version and changelog' }).textContent).toBe('v1.2.2');
+    expect(screen.getByRole('button', { name: 'Open version and changelog' }).textContent).toBe('v1.3.0');
     const whatsNewDialog = screen.getByRole('dialog', { name: 'Version info and changelog' });
     expect(whatsNewDialog).toBeTruthy();
-    expect(within(whatsNewDialog).getByText(/Latest Release · v1\.2\.2/)).toBeTruthy();
-    expect(within(whatsNewDialog).getByText('Custom Themed Dropdown Menus & Hover Tooltips')).toBeTruthy();
+    expect(within(whatsNewDialog).getByText(/Latest Release · v1\.3\.0/)).toBeTruthy();
+    expect(
+      within(whatsNewDialog).getByText('Auto Dual-Engine Execution Mode (Visual VM -> OpenJDK Wasm)'),
+    ).toBeTruthy();
+    expect(within(whatsNewDialog).getByText('OpenJDK 25 javac + TeaVM WasmGC')).toBeTruthy();
 
-    // Switch to Full Changelog tab and inspect older version history
+    // Switch to Full Changelog tab and inspect older version history (v1.2.2 and v1.2.1)
     const historyTab = within(whatsNewDialog).getByRole('tab', { name: /Full Changelog/i });
     fireEvent.click(historyTab);
-    const v121Btn = within(whatsNewDialog).getByRole('button', { name: /v1\.2\.1/ });
-    fireEvent.click(v121Btn);
-    expect(within(whatsNewDialog).getByText('Custom JavaViz Application Logo & Favicon')).toBeTruthy();
+    const v122Btn = within(whatsNewDialog).getByRole('button', { name: /v1\.2\.2/ });
+    fireEvent.click(v122Btn);
+    expect(within(whatsNewDialog).getByText('Custom Themed Dropdown Menus & Hover Tooltips')).toBeTruthy();
 
     // Return to Highlights tab and dismiss
-    fireEvent.click(within(whatsNewDialog).getByRole('tab', { name: /v1\.2\.2 Highlights/i }));
+    fireEvent.click(within(whatsNewDialog).getByRole('tab', { name: /v1\.3\.0 Highlights/i }));
     fireEvent.click(within(whatsNewDialog).getByRole('button', { name: /Got it/i }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'Version info and changelog' })).toBeNull();
     });
-    expect(window.localStorage.getItem('javaviz:last-seen-version')).toBe('1.2.2');
+    expect(window.localStorage.getItem('javaviz:last-seen-version')).toBe('1.3.0');
     returningRender.unmount();
 
     // Reloading on the same version does not auto-pop again, but can be reopened via the version badge
@@ -274,7 +287,7 @@ describe('JavaViz React Playground', () => {
 
   it('triggers syntax dropdown suggestions with Ctrl+Space, navigates options, and accepts with Tab without ghost text', async () => {
     window.localStorage.setItem('javaviz:tutorial-seen', '1');
-    window.localStorage.setItem('javaviz:last-seen-version', '1.2.2');
+    window.localStorage.setItem('javaviz:last-seen-version', '1.3.0');
     const { container } = render(<App />);
 
     const cmContent = container.querySelector('.cm-content') as HTMLElement | null;
@@ -347,7 +360,7 @@ describe('JavaViz React Playground', () => {
 
   it('automatically shows Java syntax dropdown when typing `cla` and member methods after `.`', async () => {
     window.localStorage.setItem('javaviz:tutorial-seen', '1');
-    window.localStorage.setItem('javaviz:last-seen-version', '1.2.2');
+    window.localStorage.setItem('javaviz:last-seen-version', '1.3.0');
     const { container } = render(<App />);
 
     const cmContent = container.querySelector('.cm-content') as HTMLElement | null;
@@ -414,7 +427,7 @@ describe('JavaViz React Playground', () => {
 
   it('beautifies unformatted Java code via Beautify button', async () => {
     window.localStorage.setItem('javaviz:tutorial-seen', '1');
-    window.localStorage.setItem('javaviz:last-seen-version', '1.2.2');
+    window.localStorage.setItem('javaviz:last-seen-version', '1.3.0');
     const { container } = render(<App />);
 
     const cmContent = container.querySelector('.cm-content') as HTMLElement | null;
@@ -441,7 +454,7 @@ describe('JavaViz React Playground', () => {
 
   it('auto-closes parentheses, brackets, and quotes and deletes empty pairs on Backspace', async () => {
     window.localStorage.setItem('javaviz:tutorial-seen', '1');
-    window.localStorage.setItem('javaviz:last-seen-version', '1.2.2');
+    window.localStorage.setItem('javaviz:last-seen-version', '1.3.0');
     const { container } = render(<App />);
 
     const cmContent = container.querySelector('.cm-content') as HTMLElement | null;
@@ -492,7 +505,7 @@ describe('JavaViz React Playground', () => {
 
   it('switches application and editor color themes via custom dropdown and persists choice across reloads', () => {
     window.localStorage.setItem('javaviz:tutorial-seen', '1');
-    window.localStorage.setItem('javaviz:last-seen-version', '1.2.2');
+    window.localStorage.setItem('javaviz:last-seen-version', '1.3.0');
     const firstRender = render(<App />);
 
     expect(document.documentElement.dataset.theme).toBe('obsidian');
@@ -516,7 +529,7 @@ describe('JavaViz React Playground', () => {
 
   it('exposes semantic page landmarks, primary h1 heading, and explicit logo dimensions', () => {
     window.localStorage.setItem('javaviz:tutorial-seen', '1');
-    window.localStorage.setItem('javaviz:last-seen-version', '1.2.2');
+    window.localStorage.setItem('javaviz:last-seen-version', '1.3.0');
     render(<App />);
 
     const heading = screen.getByRole('heading', { level: 1, name: 'javaviz' });
@@ -532,7 +545,7 @@ describe('JavaViz React Playground', () => {
 
   it('replaces native browser title hints with custom styled hover tooltips', async () => {
     window.localStorage.setItem('javaviz:tutorial-seen', '1');
-    window.localStorage.setItem('javaviz:last-seen-version', '1.2.2');
+    window.localStorage.setItem('javaviz:last-seen-version', '1.3.0');
     render(<App />);
 
     const resizer = screen.getByRole('separator', {
@@ -555,5 +568,418 @@ describe('JavaViz React Playground', () => {
     await waitFor(() => {
       expect(screen.queryByRole('tooltip')).toBeNull();
     });
+  });
+
+  it('switches to OpenJDK 25 Wasm engine mode, compiles code, shows output, and switches back', async () => {
+    window.localStorage.setItem('javaviz:tutorial-seen', '1');
+    window.localStorage.setItem('javaviz:last-seen-version', '1.3.0');
+
+    const runSpy = vi.fn(async (_source: string, opts?: { input?: string; mainClass?: string }) => ({
+      ok: true,
+      output: `wasm:${opts?.mainClass}`,
+      stdout: `wasm:${opts?.mainClass}\n`,
+      stderr: '',
+      error: '',
+      exitCode: 0,
+      compileMs: 42,
+      generateMs: 19,
+      runMs: 7,
+    }));
+
+    window.JavaWasm = {
+      createRuntime: vi.fn(async () => ({
+        run: runSpy,
+        on: () => () => {},
+        destroy: vi.fn(),
+      })) as never,
+    };
+
+    render(<App />);
+
+    selectCustomOption('Select execution engine', /OpenJDK 25/);
+
+    const wasmStage = await screen.findByTestId('wasm-stage-output');
+    expect(wasmStage.textContent).toContain('wasm:Main');
+    expect(screen.getAllByText(/javac 42ms/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/run 7ms/).length).toBeGreaterThanOrEqual(1);
+
+    const consoleBody = screen.getByTestId('console-output');
+    expect(consoleBody.textContent).toContain('wasm:Main');
+    expect(runSpy).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Visual VM' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('step-counter').textContent).toMatch(/^Step 1 \/ \d+/);
+    });
+  });
+
+  it('offers one-click OpenJDK Wasm fallback on Visual VM errors and passes Scanner stdin', async () => {
+    window.localStorage.setItem('javaviz:tutorial-seen', '1');
+    window.localStorage.setItem('javaviz:last-seen-version', '1.3.0');
+
+    const runSpy = vi.fn(async (_source: string, opts?: { input?: string; mainClass?: string }) => {
+      const token = (opts?.input ?? '').trim();
+      return {
+        ok: true,
+        output: `Sorted:${token}`,
+        stdout: `Sorted:${token}\n`,
+        stderr: '',
+        error: '',
+        exitCode: 0,
+        compileMs: 55,
+        generateMs: 25,
+        runMs: 5,
+      };
+    });
+
+    window.JavaWasm = {
+      createRuntime: vi.fn(async () => ({
+        run: runSpy,
+        on: () => () => {},
+        destroy: vi.fn(),
+      })) as never,
+    };
+
+    const { container } = render(<App />);
+    // Pin explicit Visual VM mode so its error alert shows the manual Wasm fallback button
+    selectCustomOption('Select execution engine', /Visual VM \(Step Debugger\)/);
+
+    const cmContent = container.querySelector('.cm-content') as HTMLElement | null;
+    const view = EditorView.findFromDOM(cmContent!);
+    expect(view).toBeTruthy();
+
+    // Introduce a syntax construct Visual VM rejects so its alert banner + Wasm fallback renders
+    const codeWithSyntaxError = `import java.util.*;
+public class Main {
+  public static void main(String[] args) {
+    Scanner sc = new Scanner(System.in);
+    int broken = ;
+    System.out.println(sc.next());
+  }
+}`;
+    view!.dispatch({
+      changes: { from: 0, to: view!.state.doc.length, insert: codeWithSyntaxError },
+    });
+
+    await screen.findByText('Modified');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset trace' }));
+
+    const fallbackBtn = await screen.findByRole('button', {
+      name: /Compile & Run with OpenJDK \(Wasm\)/i,
+    });
+    fireEvent.click(fallbackBtn);
+
+    const wasmStage = await screen.findByTestId('wasm-stage-output');
+    expect(wasmStage.textContent).toContain('Sorted:');
+
+    const inputField = screen.getByLabelText('User input for Scanner') as HTMLInputElement;
+    fireEvent.change(inputField, { target: { value: 'tree' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('wasm-stage-output').textContent).toContain('Sorted:tree');
+    });
+  });
+
+  it('auto-falls back to OpenJDK Wasm when Visual VM fails, then returns to old engine when runnable', async () => {
+    window.localStorage.setItem('javaviz:tutorial-seen', '1');
+    window.localStorage.setItem('javaviz:last-seen-version', '1.3.0');
+
+    const snap = JSON.stringify({
+      line: 3,
+      kind: 'output',
+      title: 'System.out.print',
+      detail: 'auto-wasm-ok',
+      io: { s: 'out', t: 'auto-wasm-ok\n' },
+      frames: [
+        {
+          id: 'fr-1',
+          methodName: 'main',
+          className: 'Main',
+          signature: 'main(String[])',
+          isStatic: true,
+          isConstructor: false,
+          depth: 0,
+          thisRef: null,
+          scopes: [{ id: 'sc-1', kind: 'method', label: 'main()', variables: [] }],
+        },
+      ],
+      heap: [],
+    });
+
+    const runSpy = vi.fn(async () => ({
+      ok: true,
+      output: '',
+      stdout: `__VIZ__:${snap}\n`,
+      stderr: '',
+      error: '',
+      exitCode: 0,
+      compileMs: 30,
+      generateMs: 15,
+      runMs: 3,
+    }));
+
+    window.JavaWasm = {
+      createRuntime: vi.fn(async () => ({
+        run: runSpy,
+        on: () => () => {},
+        destroy: vi.fn(),
+      })) as never,
+    };
+
+    const { container } = render(<App />);
+    const engineTrigger = screen.getByRole('button', { name: 'Select execution engine' });
+    expect(engineTrigger.getAttribute('data-value')).toBe('auto');
+    expect(engineTrigger.textContent).toContain('Auto (VM)');
+    expect(runSpy).not.toHaveBeenCalled();
+
+    const cmContent = container.querySelector('.cm-content') as HTMLElement | null;
+    const view = EditorView.findFromDOM(cmContent!);
+    const unsupportedCode = `public class Main {
+  public static void main(String[] args) {
+    String x = "hi";
+    System.out.println(x.nonExistentInVisualVm());
+  }
+}`;
+    view!.dispatch({
+      changes: { from: 0, to: view!.state.doc.length, insert: unsupportedCode },
+    });
+    await screen.findByText('Modified');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset trace' }));
+
+    await waitFor(() => {
+      expect(runSpy).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('AUTO · WASM TRACE')).toBeTruthy();
+      expect(screen.getByTestId('console-output').textContent).toContain('auto-wasm-ok');
+    });
+
+    // Selecting code supported by Visual VM automatically uses Visual VM again without calling Wasm
+    selectCustomOption('Select Java preset', /Recursive Fibonacci/);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Select execution engine' }).textContent).toContain(
+        'Auto (VM)',
+      );
+      expect(screen.getByText('LIVE')).toBeTruthy();
+    });
+    expect(runSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('visualizes OpenJDK 25 Wasm execution step-by-step across Control Flow, Stack, Heap, and Console', async () => {
+    window.localStorage.setItem('javaviz:tutorial-seen', '1');
+    window.localStorage.setItem('javaviz:last-seen-version', '1.3.0');
+
+    const snap1 = JSON.stringify({
+      line: 4,
+      kind: 'var-declare',
+      title: 'Declare PriorityQueue pq',
+      detail: 'Line 4',
+      frames: [
+        {
+          id: 'fr-1',
+          methodName: 'main',
+          className: 'Main',
+          signature: 'main(String[])',
+          isStatic: true,
+          isConstructor: false,
+          depth: 0,
+          thisRef: null,
+          scopes: [
+            {
+              id: 'sc-1',
+              kind: 'method',
+              label: 'main()',
+              variables: [
+                {
+                  name: 'pq',
+                  declaredType: 'PriorityQueue<Character>',
+                  value: { kind: 'ref', heapId: '#1', typeHint: 'PriorityQueue' },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      heap: [
+        {
+          id: '#1',
+          kind: 'queue',
+          className: 'PriorityQueue',
+          elements: [{ kind: 'primitive', type: 'char', value: 'e' }],
+        },
+      ],
+    });
+
+    const snap2 = JSON.stringify({
+      line: 5,
+      kind: 'output',
+      title: 'System.out.print',
+      detail: 'eert',
+      io: { s: 'out', t: 'eert\n' },
+      frames: [
+        {
+          id: 'fr-1',
+          methodName: 'main',
+          className: 'Main',
+          signature: 'main(String[])',
+          isStatic: true,
+          isConstructor: false,
+          depth: 0,
+          thisRef: null,
+          scopes: [
+            {
+              id: 'sc-1',
+              kind: 'method',
+              label: 'main()',
+              variables: [
+                {
+                  name: 'pq',
+                  declaredType: 'PriorityQueue<Character>',
+                  value: { kind: 'ref', heapId: '#1', typeHint: 'PriorityQueue' },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      heap: [
+        {
+          id: '#1',
+          kind: 'queue',
+          className: 'PriorityQueue',
+          elements: [
+            { kind: 'primitive', type: 'char', value: 'e' },
+            { kind: 'primitive', type: 'char', value: 'r' },
+          ],
+        },
+      ],
+    });
+
+    window.JavaWasm = {
+      createRuntime: vi.fn(async () => ({
+        run: vi.fn(async () => ({
+          ok: true,
+          output: '',
+          stdout: `__VIZ__:${snap1}\n__VIZ__:${snap2}\n`,
+          stderr: '',
+          error: '',
+          exitCode: 0,
+          compileMs: 88,
+          generateMs: 41,
+          runMs: 6,
+        })),
+        on: () => () => {},
+        destroy: vi.fn(),
+      })) as never,
+    };
+
+    render(<App />);
+    selectCustomOption('Select execution engine', /OpenJDK 25/);
+
+    await waitFor(() => {
+      expect(screen.getByText('WASM TRACE')).toBeTruthy();
+      expect(screen.getByTestId('step-counter').textContent).toBe('Step 1 / 2');
+    });
+
+    expect(screen.getByLabelText('JVM Heap Memory').textContent).toContain('PriorityQueue');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Step Forward' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('step-counter').textContent).toBe('Step 2 / 2');
+      expect(screen.getByTestId('console-output').textContent).toContain('eert');
+    });
+
+    // Can still switch between trace visualizer and JDK raw output summary card
+    fireEvent.click(screen.getByRole('button', { name: 'JDK Output' }));
+    expect(await screen.findByTestId('wasm-stage-output')).toBeTruthy();
+    expect(screen.getByTestId('wasm-stage-output').textContent).toContain('eert');
+
+    fireEvent.click(screen.getByRole('button', { name: /Visualize Steps \(2\)/i }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('JVM Heap Memory')).toBeTruthy();
+    });
+  });
+
+  it('reuses cached Wasm result from localStorage on engine switch and reload when code and stdin are unchanged', async () => {
+    window.localStorage.setItem('javaviz:tutorial-seen', '1');
+    window.localStorage.setItem('javaviz:last-seen-version', '1.3.0');
+
+    const runSpy = vi.fn(async (_source: string, opts?: { input?: string; mainClass?: string }) => ({
+      ok: true,
+      output: `cached:${opts?.mainClass}`,
+      stdout: `cached:${opts?.mainClass}\n`,
+      stderr: '',
+      error: '',
+      exitCode: 0,
+      compileMs: 31,
+      generateMs: 14,
+      runMs: 4,
+    }));
+
+    window.JavaWasm = {
+      createRuntime: vi.fn(async () => ({
+        run: runSpy,
+        on: () => () => {},
+        destroy: vi.fn(),
+      })) as never,
+    };
+
+    const firstMount = render(<App />);
+
+    // First switch to OpenJDK 25 runs Wasm once and persists result to localStorage
+    selectCustomOption('Select execution engine', /OpenJDK 25/);
+    const wasmStage = await screen.findByTestId('wasm-stage-output');
+    expect(wasmStage.textContent).toContain('cached:Main');
+    expect(runSpy).toHaveBeenCalledTimes(1);
+
+    // Switch back to Visual VM without editing code or stdin, then return to OpenJDK 25 -> cache hit!
+    selectCustomOption('Select execution engine', /Visual VM \(Step Debugger\)/);
+    expect(screen.getByTestId('step-counter').textContent).toMatch(/^Step 1 \/ \d+/);
+
+    selectCustomOption('Select execution engine', /OpenJDK 25/);
+    expect(await screen.findByTestId('wasm-stage-output')).toBeTruthy();
+    expect(screen.getByTestId('wasm-stage-output').textContent).toContain('cached:Main');
+    expect(runSpy).toHaveBeenCalledTimes(1);
+
+    // Full reload with unchanged code/stdin restores cached OpenJDK 25 result without re-running
+    firstMount.unmount();
+    render(<App />);
+    expect(screen.getByRole('button', { name: 'Select execution engine' }).getAttribute('data-value')).toBe(
+      'wasm',
+    );
+    expect(screen.getByTestId('wasm-stage-output').textContent).toContain('cached:Main');
+    expect(runSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses compact fixed-width Call Stack blocks and lets users resize and reset inner block width', () => {
+    window.localStorage.setItem('javaviz:tutorial-seen', '1');
+    window.localStorage.setItem('javaviz:last-seen-version', '1.3.0');
+
+    const firstMount = render(<App />);
+
+    const mainBlock = document.querySelector('[data-stack-block="frame-1"]') as HTMLElement | null;
+    expect(mainBlock).toBeTruthy();
+    expect(mainBlock!.style.width).toBe('310px');
+    expect(mainBlock!.style.maxWidth).toBe('100%');
+    expect(screen.queryByRole('button', { name: /Reset Sizes/i })).toBeNull();
+
+    const widthHandle = screen.getByRole('separator', { name: /Resize main.*block width/i });
+    fireEvent.pointerDown(widthHandle, { clientX: 310, clientY: 100 });
+    fireEvent.pointerMove(window, { clientX: 430, clientY: 100 });
+    fireEvent.pointerUp(window);
+
+    expect(mainBlock!.style.width).toBe('430px');
+    expect(screen.getByRole('button', { name: /Reset Sizes/i })).toBeTruthy();
+
+    // Persists custom inner block width across reloads
+    firstMount.unmount();
+    render(<App />);
+    const restoredBlock = document.querySelector('[data-stack-block="frame-1"]') as HTMLElement | null;
+    expect(restoredBlock).toBeTruthy();
+    expect(restoredBlock!.style.width).toBe('430px');
+
+    // Double-clicking the handle (or clicking Reset Sizes) restores default fixed width
+    fireEvent.doubleClick(screen.getByRole('separator', { name: /Resize main.*block width/i }));
+    expect(restoredBlock!.style.width).toBe('310px');
+    expect(screen.queryByRole('button', { name: /Reset Sizes/i })).toBeNull();
   });
 });

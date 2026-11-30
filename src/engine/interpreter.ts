@@ -20,6 +20,7 @@ import {
   type VMHost,
 } from './builtins';
 import { parseJavaProgram } from './parser';
+import { computeMemoryEdges, computeSnapshotDiffs } from './snapshotUtils';
 import type {
   EngineErrorInfo,
   EngineOptions,
@@ -28,7 +29,6 @@ import type {
   FieldSnapshot,
   HeapObject,
   JavaValue,
-  MemoryEdge,
   OutputEntry,
   PendingInputRequest,
   PrimitiveTypeName,
@@ -235,106 +235,6 @@ function cloneStatics(
     out[cls] = Object.fromEntries(entries.map(([k, f]) => [k, { ...f, value: cloneValue(f.value) }]));
   }
   return out;
-}
-
-function serializedVal(v: JavaValue | undefined): string {
-  if (!v) return 'undefined';
-  if (v.kind === 'primitive') return `p:${v.type}:${String(v.value)}`;
-  if (v.kind === 'ref') return `r:${v.heapId}`;
-  return v.kind;
-}
-
-function serializedHeapObj(obj: HeapObject): string {
-  return JSON.stringify(obj);
-}
-
-function computeEdges(
-  callStack: StackFrameSnapshot[],
-  statics: Record<string, Record<string, FieldSnapshot>>,
-  heap: Record<string, HeapObject>,
-): MemoryEdge[] {
-  const edges: MemoryEdge[] = [];
-  for (const frame of callStack) {
-    if (frame.thisRef && heap[frame.thisRef]) {
-      edges.push({
-        fromKind: 'this',
-        fromId: `${frame.id}:this`,
-        fromLabel: `${frame.methodName}.this`,
-        toHeapId: frame.thisRef,
-      });
-    }
-    frame.scopes.forEach((scope, sIdx) => {
-      for (const v of scope.variables) {
-        if (v.value.kind === 'ref' && heap[v.value.heapId]) {
-          edges.push({
-            fromKind: 'var',
-            fromId: `${frame.id}:${sIdx}:${v.name}`,
-            fromLabel: v.name,
-            toHeapId: v.value.heapId,
-          });
-        }
-      }
-    });
-  }
-  for (const [cls, fields] of Object.entries(statics)) {
-    for (const [fName, field] of Object.entries(fields)) {
-      if (field.value.kind === 'ref' && heap[field.value.heapId]) {
-        edges.push({
-          fromKind: 'static',
-          fromId: `static:${cls}:${fName}`,
-          fromLabel: `${cls}.${fName}`,
-          toHeapId: field.value.heapId,
-        });
-      }
-    }
-  }
-  for (const obj of Object.values(heap)) {
-    if (obj.fields) {
-      for (const [fName, field] of Object.entries(obj.fields)) {
-        if (field.value.kind === 'ref' && heap[field.value.heapId]) {
-          edges.push({
-            fromKind: 'field',
-            fromId: `${obj.id}.${fName}`,
-            fromLabel: `${obj.id}.${fName}`,
-            toHeapId: field.value.heapId,
-          });
-        }
-      }
-    }
-    if (obj.elements) {
-      obj.elements.forEach((el, idx) => {
-        if (el.kind === 'ref' && heap[el.heapId]) {
-          edges.push({
-            fromKind: 'array',
-            fromId: `${obj.id}[${idx}]`,
-            fromLabel: `${obj.id}[${idx}]`,
-            toHeapId: el.heapId,
-          });
-        }
-      });
-    }
-    if (obj.entries) {
-      obj.entries.forEach((entry, idx) => {
-        if (entry.key.kind === 'ref' && heap[entry.key.heapId]) {
-          edges.push({
-            fromKind: 'mapKey',
-            fromId: `${obj.id}.key[${idx}]`,
-            fromLabel: `${obj.id}.k[${idx}]`,
-            toHeapId: entry.key.heapId,
-          });
-        }
-        if (entry.value.kind === 'ref' && heap[entry.value.heapId]) {
-          edges.push({
-            fromKind: 'mapVal',
-            fromId: `${obj.id}.val[${idx}]`,
-            fromLabel: `${obj.id}.v[${idx}]`,
-            toHeapId: entry.value.heapId,
-          });
-        }
-      });
-    }
-  }
-  return edges;
 }
 
 class JavaVM implements VMHost {
@@ -725,47 +625,13 @@ class JavaVM implements VMHost {
     const clonedHeap = cloneHeap(this.heap);
     const clonedStatics = cloneStatics(this.statics);
 
-    const changedHeapIds: string[] = [];
-    for (const id of this.heapOrder) {
-      const curObj = clonedHeap[id];
-      const prevObj = prev?.heap[id];
-      if (!prevObj || serializedHeapObj(curObj) !== serializedHeapObj(prevObj)) {
-        changedHeapIds.push(id);
-      }
-    }
-
-    const changedVarKeys: string[] = [];
-    const prevVars = new Map<string, string>();
-    if (prev) {
-      for (const f of prev.callStack) {
-        f.scopes.forEach((s, sIdx) => {
-          for (const v of s.variables) {
-            prevVars.set(`${f.id}:${sIdx}:${v.name}`, serializedVal(v.value));
-          }
-        });
-      }
-    }
-    for (const f of clonedStack) {
-      f.scopes.forEach((s, sIdx) => {
-        for (const v of s.variables) {
-          const key = `${f.id}:${sIdx}:${v.name}`;
-          if (prevVars.get(key) !== serializedVal(v.value)) {
-            changedVarKeys.push(key);
-          }
-        }
-      });
-    }
-
-    const changedStaticKeys: string[] = [];
-    for (const [cls, fields] of Object.entries(clonedStatics)) {
-      for (const [fName, field] of Object.entries(fields)) {
-        const key = `${cls}:${fName}`;
-        const prevVal = prev?.statics[cls]?.[fName]?.value;
-        if (!prevVal || serializedVal(prevVal) !== serializedVal(field.value)) {
-          changedStaticKeys.push(key);
-        }
-      }
-    }
+    const { changedHeapIds, changedVarKeys, changedStaticKeys } = computeSnapshotDiffs(
+      prev,
+      clonedStack,
+      clonedStatics,
+      clonedHeap,
+      this.heapOrder,
+    );
 
     const snap: ExecutionSnapshot = {
       stepIndex: this.stepCount,
@@ -779,12 +645,10 @@ class JavaVM implements VMHost {
       stdout: this.stdout,
       outputEntries: this.outputEntries.map((e) => ({ ...e })),
       changedHeapIds,
-      changedVars: undefined as any, // type-safe below
       changedVarKeys,
       changedStaticKeys,
-      edges: computeEdges(clonedStack, clonedStatics, clonedHeap),
-    } as ExecutionSnapshot;
-    delete (snap as any).changedVars;
+      edges: computeMemoryEdges(clonedStack, clonedStatics, clonedHeap),
+    };
 
     this.snapshots.push(snap);
     this.stepCount++;

@@ -21,8 +21,8 @@ import {
 } from '@codemirror/autocomplete';
 import { bracketMatching, indentUnit } from '@codemirror/language';
 import { java } from '@codemirror/lang-java';
-import { Check, Code2, RotateCcw, WandSparkles } from 'lucide-react';
-import type { EngineErrorInfo, SourceLocation } from '../engine';
+import { Check, Code2, Cpu, RotateCcw, WandSparkles } from 'lucide-react';
+import type { EngineErrorInfo, ExecutionEngineMode, SourceLocation } from '../engine';
 import { formatJavaCode } from '../utils/javaFormatter';
 import { javaCompletionSource } from '../utils/javaSuggestions';
 import { getCodeMirrorThemeExtension, type AppThemeId } from '../utils/themes';
@@ -127,6 +127,9 @@ interface JavaEditorProps {
   isPresetCustomized?: boolean;
   onRevertPreset?: () => void;
   theme?: AppThemeId;
+  engineMode?: ExecutionEngineMode;
+  usingWasm?: boolean;
+  onRunWithWasm?: () => void;
 }
 
 export function JavaEditor({
@@ -142,6 +145,9 @@ export function JavaEditor({
   isPresetCustomized = false,
   onRevertPreset,
   theme = 'obsidian',
+  engineMode = 'auto',
+  usingWasm = false,
+  onRunWithWasm,
 }: JavaEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -387,7 +393,7 @@ export function JavaEditor({
             </span>
           )}
           <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-card text-ink-faint border border-edge-subtle">
-            JAVA 21
+            {usingWasm || engineMode === 'wasm' ? 'OPENJDK 25' : 'JAVA 21'}
           </span>
         </div>
       </div>
@@ -400,7 +406,7 @@ export function JavaEditor({
       <AnimatePresence initial={false}>
         {error && (
           <motion.div
-            key={error.message}
+            key={`${engineMode}-${usingWasm}-${error.message}`}
             className="px-3 py-2 bg-rose-500/10 border-t border-rose-500/35 text-rose-200 text-xs shrink-0"
             role="alert"
             initial={{ opacity: 0, height: 0 }}
@@ -408,10 +414,23 @@ export function JavaEditor({
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
           >
-            <div>
-              <strong className="text-rose-400">{error.type ?? 'Error'}</strong>
-              {error.line ? ` (line ${error.line}${error.column ? `:${error.column}` : ''})` : ''}:{' '}
-              {error.message}
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <strong className="text-rose-400">{error.type ?? 'Error'}</strong>
+                {error.line ? ` (line ${error.line}${error.column ? `:${error.column}` : ''})` : ''}:{' '}
+                {error.message}
+              </div>
+              {!usingWasm && engineMode !== 'wasm' && onRunWithWasm && (
+                <button
+                  type="button"
+                  onClick={onRunWithWasm}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-brand-bright/45 bg-brand/20 hover:bg-brand/30 text-ink font-semibold text-[11px] cursor-pointer transition-colors shrink-0"
+                  title="Compile and run full Java syntax, lambdas, collections, and libraries directly in your browser via OpenJDK 25 Wasm"
+                >
+                  <Cpu size={12} className="text-brand-bright" />
+                  <span>Compile &amp; Run with OpenJDK (Wasm)</span>
+                </button>
+              )}
             </div>
             {error.stackTrace && error.stackTrace.length > 0 && (
               <div className="mt-1 font-mono text-[11px] text-rose-300 flex flex-col gap-0.5">

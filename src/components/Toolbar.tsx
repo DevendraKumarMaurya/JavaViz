@@ -2,8 +2,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronLeft,
   ChevronRight,
+  Cpu,
   HelpCircle,
   Info,
+  Loader2,
   Moon,
   Palette,
   Pause,
@@ -15,7 +17,7 @@ import {
   Sun,
   Zap,
 } from 'lucide-react';
-import type { CodePreset, ExecutionSnapshot, ExecutionTrace } from '../engine';
+import type { CodePreset, ExecutionEngineMode, ExecutionSnapshot, ExecutionTrace } from '../engine';
 import { APP_VERSION } from '../utils/changelog';
 import { APP_THEMES, type AppThemeId } from '../utils/themes';
 import { CustomSelect } from './CustomSelect';
@@ -43,6 +45,12 @@ interface ToolbarProps {
   onOpenWhatsNew: () => void;
   theme: AppThemeId;
   onThemeChange: (theme: AppThemeId) => void;
+  engineMode?: ExecutionEngineMode;
+  onEngineModeChange?: (mode: ExecutionEngineMode) => void;
+  usingWasm?: boolean;
+  isWasmRunning?: boolean;
+  wasmStatusLabel?: string;
+  hasWasmTrace?: boolean;
 }
 
 const iconBtnClass =
@@ -70,9 +78,17 @@ export function Toolbar({
   onOpenWhatsNew,
   theme,
   onThemeChange,
+  engineMode = 'auto',
+  onEngineModeChange,
+  usingWasm = false,
+  isWasmRunning = false,
+  wasmStatusLabel,
+  hasWasmTrace = false,
 }: ToolbarProps) {
-  const canBack = stepIndex > 0;
-  const canForward = stepIndex < totalSteps - 1;
+  const isWasmMode = engineMode === 'wasm' || usingWasm;
+  const hasInteractiveTrace = !isWasmMode || (hasWasmTrace && !isWasmRunning && totalSteps > 0);
+  const canBack = hasInteractiveTrace && stepIndex > 0;
+  const canForward = hasInteractiveTrace && stepIndex < totalSteps - 1;
   const progressPct = totalSteps > 1 ? Math.round((stepIndex / (totalSteps - 1)) * 100) : 0;
 
   const activeFrame = snapshot?.callStack[snapshot.callStack.length - 1];
@@ -125,10 +141,50 @@ export function Toolbar({
         </div>
 
         <div className="flex items-center gap-2 text-[11px] font-mono text-ink-faint">
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-panel border border-edge-subtle">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span>JDK 21 Sandbox</span>
-          </span>
+          {onEngineModeChange ? (
+            <CustomSelect<ExecutionEngineMode>
+              ariaLabel="Select execution engine"
+              title="Auto tries Visual VM first and automatically switches to OpenJDK 25 Wasm if needed; or pin either engine explicitly"
+              value={engineMode}
+              onChange={onEngineModeChange}
+              align="right"
+              leadingIcon={
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    isWasmMode ? 'bg-sky-400' : 'bg-emerald-400'
+                  }`}
+                />
+              }
+              options={[
+                {
+                  value: 'auto',
+                  badge: 'AUTO',
+                  label: 'Auto (Visual VM -> OpenJDK Wasm)',
+                  triggerLabel: usingWasm ? 'Auto (Wasm)' : 'Auto (VM)',
+                },
+                {
+                  value: 'visual',
+                  badge: 'STEP',
+                  label: 'Visual VM (Step Debugger)',
+                  triggerLabel: 'Visual VM',
+                },
+                {
+                  value: 'wasm',
+                  badge: 'WASM',
+                  label: 'OpenJDK 25 (Full Wasm)',
+                  triggerLabel: 'OpenJDK Wasm',
+                },
+              ]}
+              buttonClassName="px-2 py-1 rounded-md bg-panel border border-edge-subtle text-ink-muted hover:text-ink hover:border-edge-strong text-[11px] font-sans font-medium"
+              menuClassName="w-[272px]"
+              optionTextClassName="text-[11.5px] font-sans font-medium"
+            />
+          ) : (
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-panel border border-edge-subtle">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <span>JDK 21 Sandbox</span>
+            </span>
+          )}
           <CustomSelect
             ariaLabel="Select application theme"
             title="Switch application & editor theme"
@@ -205,6 +261,7 @@ export function Toolbar({
             type="button"
             className={iconBtnClass}
             onClick={() => onRun()}
+            disabled={isWasmMode && isWasmRunning}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.94 }}
             title="Reset & Re-run (Ctrl/Cmd + Enter)"
@@ -213,33 +270,58 @@ export function Toolbar({
             <RotateCcw size={14} />
           </motion.button>
 
-          <motion.button
-            type="button"
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-brand-bright/50 bg-gradient-to-r from-[#7c5cff] to-[#6366f1] text-white text-xs font-semibold cursor-pointer shadow-[0_0_16px_rgba(124,92,255,0.28)] hover:from-[#8b6fff] hover:to-[#7477ff] select-none"
-            onClick={isDirty ? onRun : onTogglePlay}
-            disabled={!isDirty && totalSteps <= 1}
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.96 }}
-            title={isDirty ? 'Re-compile & Run (Ctrl/Cmd + Enter)' : 'Play / Pause (Space)'}
-            aria-label={isDirty ? 'Re-Visualize' : isPlaying ? 'Pause' : 'Play'}
-          >
-            {isDirty ? (
-              <>
-                <Play size={13} fill="currentColor" />
-                <span>Run</span>
-              </>
-            ) : isPlaying ? (
-              <>
-                <Pause size={13} fill="currentColor" />
-                <span>Pause</span>
-              </>
-            ) : (
-              <>
-                <Play size={13} fill="currentColor" />
-                <span>Run</span>
-              </>
-            )}
-          </motion.button>
+          {isWasmMode && (isWasmRunning || isDirty || !hasWasmTrace || totalSteps <= 1) ? (
+            <motion.button
+              type="button"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-brand-bright/50 bg-gradient-to-r from-[#7c5cff] to-[#6366f1] text-white text-xs font-semibold cursor-pointer shadow-[0_0_16px_rgba(124,92,255,0.28)] hover:from-[#8b6fff] hover:to-[#7477ff] disabled:opacity-60 disabled:cursor-wait select-none"
+              onClick={onRun}
+              disabled={isWasmRunning}
+              whileHover={{ scale: isWasmRunning ? 1 : 1.03 }}
+              whileTap={{ scale: isWasmRunning ? 1 : 0.96 }}
+              title="Compile, Run & Visualize with OpenJDK 25 Wasm (Ctrl/Cmd + Enter)"
+              aria-label={isWasmRunning ? 'Compiling' : 'Compile and Run'}
+            >
+              {isWasmRunning ? (
+                <>
+                  <Loader2 size={13} className="animate-spin" />
+                  <span>Running…</span>
+                </>
+              ) : (
+                <>
+                  <Cpu size={13} />
+                  <span>{isDirty || !hasWasmTrace ? 'Compile & Run' : 'Run JDK'}</span>
+                </>
+              )}
+            </motion.button>
+          ) : (
+            <motion.button
+              type="button"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-brand-bright/50 bg-gradient-to-r from-[#7c5cff] to-[#6366f1] text-white text-xs font-semibold cursor-pointer shadow-[0_0_16px_rgba(124,92,255,0.28)] hover:from-[#8b6fff] hover:to-[#7477ff] select-none"
+              onClick={isDirty ? onRun : onTogglePlay}
+              disabled={!isDirty && totalSteps <= 1}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
+              title={isDirty ? 'Re-compile & Run (Ctrl/Cmd + Enter)' : 'Play / Pause (Space)'}
+              aria-label={isDirty ? 'Re-Visualize' : isPlaying ? 'Pause' : 'Play'}
+            >
+              {isDirty ? (
+                <>
+                  <Play size={13} fill="currentColor" />
+                  <span>Run</span>
+                </>
+              ) : isPlaying ? (
+                <>
+                  <Pause size={13} fill="currentColor" />
+                  <span>Pause</span>
+                </>
+              ) : (
+                <>
+                  <Play size={13} fill="currentColor" />
+                  <span>Run</span>
+                </>
+              )}
+            </motion.button>
+          )}
 
           <div className="flex items-center gap-1 ml-1" role="group" aria-label="Execution controls">
             <motion.button
@@ -301,10 +383,22 @@ export function Toolbar({
             )}
           </div>
 
-          <span className="font-mono text-xs text-ink-muted pl-1.5 whitespace-nowrap" data-testid="step-counter">
-            Step <span className="text-ink font-semibold">{totalSteps > 0 ? stepIndex + 1 : 0}</span>{' '}
-            <span className="text-ink-faint">/ {totalSteps}</span>
-          </span>
+          {!hasInteractiveTrace ? (
+            <span
+              className="font-mono text-xs text-ink-muted pl-1.5 whitespace-nowrap"
+              data-testid="step-counter"
+            >
+              OpenJDK 25 ·{' '}
+              <span className="text-brand-bright font-semibold">
+                {wasmStatusLabel ?? (isWasmRunning ? 'Compiling…' : 'Wasm Ready')}
+              </span>
+            </span>
+          ) : (
+            <span className="font-mono text-xs text-ink-muted pl-1.5 whitespace-nowrap" data-testid="step-counter">
+              Step <span className="text-ink font-semibold">{totalSteps > 0 ? stepIndex + 1 : 0}</span>{' '}
+              <span className="text-ink-faint">/ {totalSteps}</span>
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -329,63 +423,80 @@ export function Toolbar({
       </header>
 
       {/* Execution Timeline Track */}
-      <div className="px-3.5 py-2 bg-canvas/85 flex flex-col gap-1.5">
-        <div className="flex items-center justify-between text-[10.5px] font-mono">
+      {!hasInteractiveTrace ? (
+        <div className="px-3.5 py-2 bg-canvas/85 flex items-center justify-between gap-2 text-[10.5px] font-mono">
           <div className="flex items-center gap-2 min-w-0">
             <span className="uppercase tracking-wider text-ink-faint font-semibold">
-              EXECUTION TIMELINE
+              FULL JDK COMPILER MODE
             </span>
-            <AnimatePresence mode="popLayout" initial={false}>
-              {snapshot && (
-                <motion.span
-                  key={`${snapshot.stepIndex}-${snapshot.event.kind}`}
-                  className="text-ink-muted truncate max-w-[420px]"
-                  initial={{ opacity: 0, y: -3 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 3 }}
-                  transition={{ duration: 0.14 }}
-                >
-                  {activeFrame ? `${activeFrame.className}.${activeFrame.methodName}()` : 'program'}{' '}
-                  <span className="text-ink-faint">·</span>{' '}
-                  <span className="text-brand-bright">{snapshot.event.title}</span>
-                </motion.span>
-              )}
-            </AnimatePresence>
+            <span className="text-ink-muted truncate">
+              OpenJDK 25 javac + TeaVM WasmGC · In-browser Web Worker ·{' '}
+              <span className="text-brand-bright">{wasmStatusLabel ?? 'Ready'}</span>
+            </span>
           </div>
           <span className="text-ink-faint whitespace-nowrap">
-            {trace.stats.executionTimeMs}ms · {totalSteps} steps
+            Switch to Visual VM for step-by-step memory graph
           </span>
         </div>
-
-        <div className="relative flex items-center h-5">
-          <div className="absolute inset-x-0 flex items-center justify-between pointer-events-none px-1">
-            {milestoneIndices.map((mIdx) => (
-              <span
-                key={mIdx}
-                className={`w-1.5 h-1.5 rounded-full ${
-                  mIdx <= stepIndex ? 'bg-brand-bright' : 'bg-edge-strong'
-                }`}
-              />
-            ))}
+      ) : (
+        <div className="px-3.5 py-2 bg-canvas/85 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between text-[10.5px] font-mono">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="uppercase tracking-wider text-ink-faint font-semibold">
+                EXECUTION TIMELINE
+              </span>
+              <AnimatePresence mode="popLayout" initial={false}>
+                {snapshot && (
+                  <motion.span
+                    key={`${snapshot.stepIndex}-${snapshot.event.kind}`}
+                    className="text-ink-muted truncate max-w-[420px]"
+                    initial={{ opacity: 0, y: -3 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 3 }}
+                    transition={{ duration: 0.14 }}
+                  >
+                    {activeFrame ? `${activeFrame.className}.${activeFrame.methodName}()` : 'program'}{' '}
+                    <span className="text-ink-faint">·</span>{' '}
+                    <span className="text-brand-bright">{snapshot.event.title}</span>
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </div>
+            <span className="text-ink-faint whitespace-nowrap">
+              {trace.stats.executionTimeMs}ms · {totalSteps} steps
+            </span>
           </div>
-          <motion.div
-            className="absolute left-0 h-[3px] rounded-full bg-gradient-to-r from-brand to-brand-bright pointer-events-none"
-            initial={false}
-            animate={{ width: `${progressPct}%` }}
-            transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-          />
-          <input
-            type="range"
-            aria-label="Timeline step scrubber"
-            className="scrubber-range relative w-full m-0 cursor-pointer z-10"
-            min={0}
-            max={Math.max(0, totalSteps - 1)}
-            value={stepIndex}
-            disabled={totalSteps <= 1}
-            onChange={(e) => onStepTo(Number(e.target.value))}
-          />
+
+          <div className="relative flex items-center h-5">
+            <div className="absolute inset-x-0 flex items-center justify-between pointer-events-none px-1">
+              {milestoneIndices.map((mIdx) => (
+                <span
+                  key={mIdx}
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    mIdx <= stepIndex ? 'bg-brand-bright' : 'bg-edge-strong'
+                  }`}
+                />
+              ))}
+            </div>
+            <motion.div
+              className="absolute left-0 h-[3px] rounded-full bg-gradient-to-r from-brand to-brand-bright pointer-events-none"
+              initial={false}
+              animate={{ width: `${progressPct}%` }}
+              transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+            />
+            <input
+              type="range"
+              aria-label="Timeline step scrubber"
+              className="scrubber-range relative w-full m-0 cursor-pointer z-10"
+              min={0}
+              max={Math.max(0, totalSteps - 1)}
+              value={stepIndex}
+              disabled={totalSteps <= 1}
+              onChange={(e) => onStepTo(Number(e.target.value))}
+            />
+          </div>
         </div>
-      </div>
+      )}
       </div>
     </motion.div>
   );

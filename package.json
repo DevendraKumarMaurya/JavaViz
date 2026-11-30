@@ -1,6 +1,6 @@
 {
   "name": "java-code-visualizer",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "description": "Interactive Java execution visualizer engine and React playground",
   "private": true,
   "type": "module",
@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "sync:wasm": "node -e \"const fs=require('fs');fs.mkdirSync('public/java-wasm',{recursive:true});fs.cpSync('node_modules/@live-codes/java-wasm/dist','public/java-wasm',{recursive:true});\""
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -20,6 +21,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/theme-one-dark": "^6.1.3",
     "@codemirror/view": "^6.44.2",
+    "@live-codes/java-wasm": "^0.1.0",
     "framer-motion": "^14.14.0",
     "java-parser": "^3.0.1",
     "lucide-react": "^1.83.0",

@@ -2,6 +2,20 @@
 
 All notable changes to JavaViz are documented in this file.
 
+## [1.3.0] - 2026-11-30
+
+### Added
+- **Auto Dual-Engine Execution (`Auto` / `Visual VM` / `OpenJDK Wasm`)**: Made `Auto` the default engine mode—trying fast deterministic **Visual VM** first on every run and automatically falling back to **OpenJDK 25 Wasm** whenever unsupported Java syntax or library calls fail, then seamlessly returning to Visual VM on supported programs.
+- **OpenJDK 25 WebAssembly Compiler & TeaVM WasmGC Worker (`@live-codes/java-wasm`)**: Lazy-loaded browser Web Worker (`public/java-wasm/`) running real OpenJDK 25 `javac` and TeaVM WasmGC with zero backend server, normalizing non-`Main` `public class` names, `package` headers, and compact snippets.
+- **AST-Instrumented Wasm Visual Tracer (`javaWasmTracer.ts` + `__JavaVizTracer`)**: Instruments Java CST statements, methods, loops, branches, and `__JavaVizInspectable` user classes/records/enums so OpenJDK Wasm runs still stream live Call Stack frames, Heap object graphs, SVG pointer arrows, Control Flow highlights, and Console output.
+
+### Changed
+- **Smart `localStorage` Engine Cache**: Switching between `Auto`, `Visual VM`, and `OpenJDK Wasm` (or reloading the page) reuses the cached OpenJDK Wasm result and visual trace whenever editor source code and `stdin` input have not changed.
+- **Footer `Hide Console` Toggle**: Added a direct `Hide Console` / `Show Console` toggle button inside the bottom VM status bar whenever the console dock is open or collapsed, alongside the console header toggle.
+- **Fixed-Size Resizable Call Stack Blocks**: Changed Call Stack frame and Static Class Area blocks from full-width rows into compact fixed-width wrapping cards (`310px` default), with right-edge width and corner resize handles, double-click reset, header **Reset Sizes**, and `localStorage` persistence.
+- **Modular Workbench Refactor**: Split `App.tsx` orchestration into dedicated hooks (`useJavaExecution`, `useSplitLayout`), components (`ExecutionStage`, `BottomConsoleDock`), and `bootstrap.ts`.
+- Unified interactive timeline scrubber, Play/Pause, step transport, breakpoints, Variables, and Events across both Visual VM and Wasm Trace executions, added a **JDK Output** summary card toggle (`WasmExecutionPanel`), and refreshed the **What's New** and **About** dialogs for v1.3.0.
+
 ## [1.2.2] - 2026-11-29
 
 ### Added

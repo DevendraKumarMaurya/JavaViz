@@ -24,9 +24,9 @@ interface AboutModalProps {
 const GUIDE_STEPS = [
   {
     step: '01',
-    title: 'Write Java or Select a Preset',
+    title: 'Write Any Java or Pick a Preset',
     detail:
-      'Pick a built-in example (Reverse Linked List, Scanner Input, Recursive Fibonacci, Binary Search, Two Sum, OOP) or edit Main.java with live syntax suggestions (Ctrl + Space), auto-paired brackets/quotes, and Beautify (Shift + Alt + F). Click line numbers to toggle breakpoints and press Ctrl/Cmd + Enter to re-compile.',
+      'Pick a built-in example or write arbitrary Java in Main.java with autocomplete (Ctrl + Space), auto-paired brackets/quotes, and Beautify (Shift + Alt + F). Auto engine mode uses the fast Visual VM first and automatically runs OpenJDK 25 Wasm with full visualization whenever advanced Java APIs or syntax require it.',
     icon: Braces,
   },
   {
@@ -143,11 +143,12 @@ export function AboutModal({ isOpen, onClose, onOpenTutorial, onOpenWhatsNew }: 
                   What is this?
                 </h3>
                 <p className="text-[12.5px] leading-relaxed text-ink-muted">
-                  JavaViz is an interactive Java code execution workbench that runs entirely inside
-                  your browser with zero backend required. It parses your Java code, executes it
-                  step by step inside a deterministic JVM simulator, and visualizes control flow,
-                  call stack frames, heap allocations, pointer references, and interactive{' '}
-                  <code className="font-mono text-ink">Scanner</code> console I/O.
+                  JavaViz is an interactive Java code execution visualizer that runs 100% inside
+                  your browser with zero backend required. It pairs a fast deterministic{' '}
+                  <strong className="text-ink">Visual VM</strong> with an integrated{' '}
+                  <strong className="text-ink">OpenJDK 25 + TeaVM WebAssembly</strong> tracer so
+                  any Java program compiles cleanly and visualizes Control Flow, Call Stack frames,
+                  Heap objects, SVG pointer arrows, and <code className="font-mono text-ink">Scanner</code> console I/O.
                 </p>
               </section>
 

@@ -11,18 +11,76 @@ export interface ReleaseEntry {
   title: string;
   date: string;
   summary: string;
+  highlights?: string[];
   changes: ReleaseChangeItem[];
 }
 
-export const APP_VERSION = '1.2.2';
+export const APP_VERSION = '1.3.0';
 
 export const CHANGELOG_RELEASES: ReleaseEntry[] = [
+  {
+    version: '1.3.0',
+    title: 'Auto Dual-Engine & OpenJDK 25 WebAssembly Visualizer',
+    date: '2026-11-30',
+    summary:
+      'Run virtually any Java program 100% client-side with zero backend: default Auto mode uses the instant Visual VM when supported and automatically switches to OpenJDK 25 + TeaVM WasmGC with AST-instrumented step-by-step Control Flow, Call Stack, and Heap visualization whenever Visual VM hits unsupported Java APIs or syntax.',
+    highlights: [
+      'Auto Engine Routing (VM -> Wasm)',
+      'OpenJDK 25 javac + TeaVM WasmGC',
+      'Full Wasm Trace Visualization',
+      '100% Client-Side Worker',
+    ],
+    changes: [
+      {
+        category: 'New',
+        title: 'Auto Dual-Engine Execution Mode (Visual VM -> OpenJDK Wasm)',
+        description:
+          'Added an intelligent default Auto engine alongside explicit Visual VM and OpenJDK 25 (Full Wasm) selector modes. JavaViz runs standard code instantaneously on Visual VM and automatically runs & traces through OpenJDK 25 Wasm on unsupported Java code—returning to Visual VM cleanly on subsequent supported programs.',
+      },
+      {
+        category: 'New',
+        title: 'OpenJDK 25 WebAssembly Compiler & Zero-Backend Worker',
+        description:
+          'Integrated @live-codes/java-wasm with lazy-loaded TeaVM WasmGC assets in public/java-wasm/, supporting full Java streams, lambdas, PriorityQueue, HashMap, generics, records, enums, custom entry classes (such as public class Solution), package declarations, and compact Java snippets completely in-browser.',
+      },
+      {
+        category: 'New',
+        title: 'AST-Instrumented Wasm Step Visualizer (__JavaVizTracer)',
+        description:
+          'Built source-level CST instrumentation paired with __JavaVizInspectable and a stdout/stderr PrintStream bridge so programs executed inside OpenJDK 25 Wasm still stream live Call Stack frames, Heap cards, SVG pointer edges, variable diffs, and Console lines directly into JavaViz panels.',
+      },
+      {
+        category: 'Improved',
+        title: 'Unified Playback Controls, JDK Output Toggle & Scanner Fallback',
+        description:
+          'Enabled timeline scrubbing, Play/Pause, step transport, Variables, and Events during Wasm traces, added a JDK Output summary toggle showing javac/wasm/run timings, added a one-click OpenJDK fallback button in pinned Visual VM error alerts, and surfaced Scanner stdin hints on empty input.',
+      },
+      {
+        category: 'New',
+        title: 'Cached Engine Switching & Footer Hide Console Control',
+        description:
+          'Saves OpenJDK 25 Wasm results and execution traces in localStorage when code and stdin stay unchanged so switching between Auto, Visual VM, and OpenJDK Wasm (or reloading the browser) restores results immediately, plus adds a direct Hide Console / Show Console toggle in the bottom status strip.',
+      },
+      {
+        category: 'Improved',
+        title: 'Fixed-Size Resizable Call Stack Frame Blocks',
+        description:
+          'Replaced full-width Call Stack frame rows with compact 310px fixed-width blocks that wrap cleanly side by side, with per-block horizontal and corner resize handles, double-click reset, Reset Sizes header control, and persistent localStorage sizing.',
+      },
+      {
+        category: 'Improved',
+        title: 'Modular Workbench Hooks & Stage Architecture',
+        description:
+          'Split execution orchestration, Wasm caching, split-pane resizing, and UI stages out of App.tsx into focused modules (useJavaExecution, useSplitLayout, ExecutionStage, BottomConsoleDock, and bootstrap utilities) for cleaner maintenance.',
+      },
+    ],
+  },
   {
     version: '1.2.2',
     title: 'Smart Editor DX, Beautifier & Multi-Theme Workbench',
     date: '2026-11-29',
     summary:
-      'Upgraded coding productivity with @codemirror/autocomplete syntax suggestions, an AST-aware Java beautifier, automatic bracket/quote pairing, 4 switchable UI & editor themes, a redesigned What\'s New dialog, and refreshed documentation.',
+      'Upgraded coding productivity with @codemirror/autocomplete syntax suggestions, an AST-aware Java beautifier, automatic bracket/quote pairing, 4 switchable UI & editor themes, custom themed dropdowns/tooltips, and refreshed documentation.',
     changes: [
       {
         category: 'New',

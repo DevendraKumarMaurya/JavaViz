@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { JAVA_PRESETS } from '../../engine';
 import {
+  clearCachedWasmResult,
   clearSavedWorkspace,
+  loadCachedWasmResult,
   loadSavedWorkspace,
   loadTutorialSeen,
+  saveCachedWasmResult,
   saveTutorialSeen,
   saveWorkspace,
+  WASM_RESULT_CACHE_KEY,
   WORKSPACE_STORAGE_KEY,
 } from '../storage';
 
@@ -131,5 +135,120 @@ describe('localStorage workspace persistence utilities', () => {
     expect(loadSavedWorkspace()).not.toBeNull();
     clearSavedWorkspace();
     expect(loadSavedWorkspace()).toBeNull();
+  });
+
+  it('caches and restores Wasm results strictly by exact (code, stdin) and persists engine mode', () => {
+    const code = 'public class Main { public static void main(String[] args) { System.out.println(1); } }';
+    const ok = saveCachedWasmResult(code, 'inputA\n', {
+      ok: true,
+      mainClass: 'Main',
+      wrappedCompactCode: false,
+      stdout: '1\n',
+      stderr: '',
+      output: '1\n',
+      error: null,
+      rawError: '',
+      exitCode: 0,
+      compileMs: 50,
+      generateMs: 20,
+      runMs: 5,
+      outputEntries: [{ id: 'w1', text: '1\n', stream: 'out', stepIndex: 0, line: 1 }],
+      trace: {
+        code,
+        status: 'completed',
+        snapshots: [],
+        classes: ['Main'],
+        entryPoint: 'Main.main',
+        stats: {
+          totalSteps: 0,
+          maxStackDepth: 1,
+          objectsAllocated: 0,
+          methodsCalled: 1,
+          executionTimeMs: 75,
+        },
+      },
+    });
+    expect(ok).toBe(true);
+    expect(window.localStorage.getItem(WASM_RESULT_CACHE_KEY)).toBeTruthy();
+
+    const hit = loadCachedWasmResult(code, 'inputA\n');
+    expect(hit).not.toBeNull();
+    expect(hit!.stdout).toBe('1\n');
+    expect(hit!.trace?.program?.classes.some((c) => c.name === 'Main')).toBe(true);
+
+    // Changing code or stdin misses cache
+    expect(loadCachedWasmResult(code + ' ', 'inputA\n')).toBeNull();
+    expect(loadCachedWasmResult(code, 'inputB\n')).toBeNull();
+
+    // Workspace persists engineMode & autoUsingWasm
+    saveWorkspace({
+      version: 1,
+      selectedPresetId: JAVA_PRESETS[0].id,
+      code,
+      compiledCode: code,
+      stdin: 'inputA\n',
+      breakpoints: [],
+      stepIndex: 0,
+      speed: 1,
+      leftPanePct: 36,
+      viewMode: 'split',
+      bottomTab: 'console',
+      consoleExpanded: false,
+      engineMode: 'wasm',
+      autoUsingWasm: false,
+    });
+    const ws = loadSavedWorkspace();
+    expect(ws?.engineMode).toBe('wasm');
+    expect(ws?.autoUsingWasm).toBe(false);
+
+    clearCachedWasmResult();
+    expect(loadCachedWasmResult(code, 'inputA\n')).toBeNull();
+  });
+
+  it('persists and clamps custom Call Stack block sizes cleanly', () => {
+    const code = JAVA_PRESETS[0].code;
+    saveWorkspace({
+      version: 1,
+      selectedPresetId: JAVA_PRESETS[0].id,
+      code,
+      compiledCode: code,
+      stdin: '',
+      breakpoints: [],
+      stepIndex: 0,
+      speed: 1,
+      leftPanePct: 36,
+      stackBlockSizes: {
+        'frame-1': { width: 265 },
+        'frame-2': { width: 420, height: 190 },
+      },
+      viewMode: 'split',
+      bottomTab: 'console',
+      consoleExpanded: false,
+    });
+
+    const loaded = loadSavedWorkspace();
+    expect(loaded?.stackBlockSizes).toEqual({
+      'frame-1': { width: 265 },
+      'frame-2': { width: 420, height: 190 },
+    });
+
+    window.localStorage.setItem(
+      WORKSPACE_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        selectedPresetId: JAVA_PRESETS[0].id,
+        code,
+        stackBlockSizes: {
+          'frame-1': { width: 50, height: 10 },
+          'frame-2': { width: 9999, height: 9999 },
+          bad: 'invalid',
+        },
+      }),
+    );
+    const clamped = loadSavedWorkspace();
+    expect(clamped?.stackBlockSizes).toEqual({
+      'frame-1': { width: 210, height: 82 },
+      'frame-2': { width: 760, height: 480 },
+    });
   });
 });
